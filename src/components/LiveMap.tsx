@@ -13,6 +13,8 @@ export function LiveMap({ hubs, label, onPick, height = 220 }: LiveMapProps) {
   useEffect(() => {
     let map: any; let gone = false;
     Promise.all([import('maplibre-gl'), loadGoongStyle()]).then(([m, style]: [any, any]) => { const ml = m.default ?? m;
+      // Metro gộp maplibre thành một tệp, nên worker phải lấy từ public/ (sao chép khi build:web).
+      ml.setWorkerUrl?.(`${location.origin}/maplibre-gl-worker.mjs`);
       const el = box.current as unknown as HTMLElement | null; if (gone || !el || !hubs.length) return;
       map = new ml.Map({ container: el, style, bounds: hubBounds(hubs), fitBoundsOptions: { padding: 32, maxZoom: 15 }, attributionControl: { compact: true } });
       map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');

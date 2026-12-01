@@ -14,3 +14,4 @@ site-dist/
 google-services.json
 GoogleService-Info.plist
 google-play-service-account.json
+public/maplibre-gl-worker.mjs
