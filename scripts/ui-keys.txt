@@ -540,3 +540,5 @@ avatarRemove
 avatarRule
 fixFields
 laterNote
+showPassword
+hidePassword

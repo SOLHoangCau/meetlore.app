@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -10,7 +10,7 @@ const ICONS: Record<string, string> = {
   hub: 'M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
   connect: 'M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z M16.5 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M2.5 20c.6-3.6 2.7-5.5 5.5-5.5s4.9 1.9 5.5 5.5 M15 14.7c3.3-.5 5.7 1.3 6.5 5.3',
   chat: 'M4 5h16v11H9l-5 4V5Z', journey: 'M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z M18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z M8 18h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16', book: 'M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5V4Z M19 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4V4Z',
-  me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M4.5 21c.8-4 3.6-6 7.5-6s6.7 2 7.5 6', back: 'M15 5l-7 7 7 7', chev: 'M9 5l7 7-7 7', check: 'M5 12.5l4.5 4.5L19 7', shield: 'M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6l8-3Z',
+  me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M4.5 21c.8-4 3.6-6 7.5-6s6.7 2 7.5 6', back: 'M15 5l-7 7 7 7', chev: 'M9 5l7 7-7 7', check: 'M5 12.5l4.5 4.5L19 7', eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z', eyeOff: 'M3 3l18 18 M10.6 5.6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3 3.8 M6.4 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1.1 M9.9 9.9a3 3 0 0 0 4.2 4.2', shield: 'M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6l8-3Z',
 };
 export function Icon({ name, size = 22, color = c.ink }: { name: keyof typeof ICONS | string; size?: number; color?: string }) {
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none"><Path d={ICONS[name]} stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></Svg>;
@@ -67,7 +67,11 @@ export function Tag({ label, tone = 'indigo' }: { label: string; tone?: 'indigo'
   return <View style={[s.tag, { backgroundColor: m[0] }]}><Text style={[s.tagT, { color: m[1] }]}>{label}</Text></View>;
 }
 export function Field({ label, hint, error, ...p }: TextInputProps & { label: string; hint?: string; error?: string }) {
-  return <View style={{ marginBottom: space.m }}><Text style={s.label}>{label}</Text><TextInput accessibilityLabel={label} placeholderTextColor={c.muted} {...p} style={[s.input, p.multiline && { minHeight: 96, textAlignVertical: 'top' }, !!error && { borderColor: c.son }]} />{hint && <Small style={{ marginTop: 4 }}>{hint}</Small>}{error && <Text style={s.err}>{error}</Text>}</View>;
+  const { t } = useApp(); const secret = !!p.secureTextEntry; const [show, setShow] = useState(false);
+  const input = <TextInput accessibilityLabel={label} placeholderTextColor={c.muted} {...p} secureTextEntry={secret && !show} style={[s.input, p.multiline && { minHeight: 96, textAlignVertical: 'top' }, secret && { paddingRight: 52 }, !!error && { borderColor: c.son }]} />;
+  return <View style={{ marginBottom: space.m }}><Text style={s.label}>{label}</Text>
+    {secret ? <View style={{ justifyContent: 'center' }}>{input}<Pressable accessibilityRole="button" accessibilityLabel={t(show ? 'hidePassword' : 'showPassword')} accessibilityState={{ checked: show }} onPress={() => setShow((v) => !v)} hitSlop={6} style={s.eye}><Icon name={show ? 'eyeOff' : 'eye'} size={22} color={c.muted} /></Pressable></View> : input}
+    {hint && <Small style={{ marginTop: 4 }}>{hint}</Small>}{error && <Text style={s.err}>{error}</Text>}</View>;
 }
 export function Check({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress} style={s.check}><View style={[s.box, on && { backgroundColor: c.indigo, borderColor: c.indigo }]}>{on && <Icon name="check" size={15} color={c.white} />}</View><Text style={[s.p, { flex: 1 }]}>{label}</Text></Pressable>;
@@ -91,6 +95,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.line, padding: space.l, marginBottom: space.m },
   chip: { minHeight: 40, borderRadius: 20, borderWidth: 1, paddingHorizontal: 14, justifyContent: 'center' }, chipT: { fontFamily: f.medium, fontSize: 14, color: c.ink }, tag: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' }, tagT: { fontFamily: f.medium, fontSize: 12.5 },
   label: { fontFamily: f.medium, fontSize: 14, color: c.ink, marginBottom: 6 }, input: { minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 12, paddingVertical: 10, fontFamily: f.body, fontSize: 16, color: c.ink }, err: { color: c.son, fontFamily: f.medium, fontSize: 13, marginTop: 4 },
+  eye: { position: 'absolute', right: 2, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   check: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 8, minHeight: 44 }, box: { width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: c.muted, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, marginTop: 1 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 54, paddingVertical: 10, paddingHorizontal: 4, borderBottomWidth: 1, borderColor: c.line }, linkT: { fontFamily: f.medium, fontSize: 15, color: c.ink },
   banner: { borderRadius: 12, padding: space.l, marginBottom: space.m }, bannerT: { fontFamily: f.bold, fontSize: 15 }, stat: { flex: 1, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 12 }, statV: { fontFamily: f.serif, fontSize: 24, color: c.ink },

@@ -112,3 +112,16 @@ test('buổi chia sẻ 6 người 2 giờ', () => {
 });
 test('đổi ưu đãi: 7 điểm chia cho cơ sở và quỹ', () => { assert.deepEqual(voucherQuote(200000, 5, null, 1), { discountVnd: 10000, points: 7, ownerPoints: 3, fundPoints: 4 }); });
 test('trần ngân sách cơ sở', () => { assert.equal(partnerBudgetCap(10_000_000), 500_000); assert.equal(partnerBudgetCap(0), 5_000_000); });
+
+test('bản đồ: ẩn lớp cửa hàng, giữ đường và tên phố', async () => {
+  const { isPoiLayer, stripPois } = await import('../src/lib/map-style.ts');
+  const layers = [
+    { id: 'poi-level-1', type: 'symbol', 'source-layer': 'poi' }, { id: 'poi_label', type: 'symbol' }, { id: 'shop', type: 'symbol' },
+    { id: 'label-business', type: 'symbol', 'source-layer': 'points_of_interest' },
+    { id: 'road-label', type: 'symbol', 'source-layer': 'transportation_name' }, { id: 'water', type: 'fill' }, { id: 'place-city', type: 'symbol' },
+    { id: 'poi-area', type: 'fill', 'source-layer': 'poi' },
+  ];
+  assert.deepEqual(stripPois({ version: 8, layers }).layers.map((l) => l.id), ['road-label', 'water', 'place-city', 'poi-area']);
+  assert.equal(isPoiLayer({ id: 'restaurant-icons', type: 'symbol' }), true);
+  assert.equal(isPoiLayer({ id: 'pointer', type: 'symbol' }), false);
+});

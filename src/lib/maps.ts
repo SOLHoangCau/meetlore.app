@@ -6,6 +6,17 @@ import type { HubSeed } from '../data/catalog';
 export const GOONG_KEY = process.env.EXPO_PUBLIC_GOONG_MAPTILES_KEY ?? '';
 export const goongStyle = (key = GOONG_KEY) => `https://tiles.goong.io/assets/goong_map_web.json?api_key=${encodeURIComponent(key)}`;
 
+import { stripPois } from './map-style';
+export { isPoiLayer, stripPois } from './map-style';
+
+let cached: Promise<object | string> | null = null;
+/** Style Goong đã bỏ lớp cửa hàng. Lỗi mạng thì trả về đường dẫn style gốc để bản đồ vẫn hiện. */
+export function loadGoongStyle(): Promise<object | string> {
+  if (!cached) cached = fetch(goongStyle()).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    .then((st) => stripPois(st)).catch(() => { cached = null; return goongStyle(); });
+  return cached;
+}
+
 /** Khung bao các Hub [tây, nam, đông, bắc], nới thêm để điểm không sát mép. */
 export function hubBounds(hubs: Pick<HubSeed, 'lat' | 'lng'>[], pad = 0.004): [number, number, number, number] {
   const lats = hubs.map((h) => h.lat), lngs = hubs.map((h) => h.lng);

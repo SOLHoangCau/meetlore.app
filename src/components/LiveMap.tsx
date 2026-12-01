@@ -3,7 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import type { HubSeed } from '../data/catalog';
-import { goongStyle, hubBounds } from '../lib/maps';
+import { hubBounds, loadGoongStyle } from '../lib/maps';
 import { c } from '../theme';
 
 export type LiveMapProps = { hubs: HubSeed[]; label: (h: HubSeed) => string; onPick: (slug: string) => void; height?: number };
@@ -12,9 +12,9 @@ export function LiveMap({ hubs, label, onPick, height = 220 }: LiveMapProps) {
   const box = useRef<any>(null); const pick = useRef(onPick); pick.current = onPick; const names = hubs.map(label).join('|'); const key = hubs.map((h) => h.slug).join(',');
   useEffect(() => {
     let map: any; let gone = false;
-    import('maplibre-gl').then((m: any) => { const ml = m.default ?? m;
+    Promise.all([import('maplibre-gl'), loadGoongStyle()]).then(([m, style]: [any, any]) => { const ml = m.default ?? m;
       const el = box.current as unknown as HTMLElement | null; if (gone || !el || !hubs.length) return;
-      map = new ml.Map({ container: el, style: goongStyle(), bounds: hubBounds(hubs), fitBoundsOptions: { padding: 32, maxZoom: 15 }, attributionControl: { compact: true } });
+      map = new ml.Map({ container: el, style, bounds: hubBounds(hubs), fitBoundsOptions: { padding: 32, maxZoom: 15 }, attributionControl: { compact: true } });
       map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
       for (const h of hubs) {
         const dot = document.createElement('button'); dot.type = 'button'; dot.setAttribute('aria-label', label(h)); dot.title = label(h);

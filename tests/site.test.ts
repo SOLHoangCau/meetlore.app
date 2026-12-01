@@ -40,13 +40,20 @@ test('dữ liệu nhân vật cho web có đủ ngày sinh và tên ảnh', () =
 test('sinh đủ trang hai thứ tiếng, chuyển hướng và tệp xác minh app', () => {
   const dir = mkdtempSync(join(tmpdir(), 'site-'));
   buildSite(dir, { mediaBase: 'https://x.supabase.co/storage/v1/object/public/media/figures/' });
-  for (const f of ['index.html', 'en/index.html', 'hubs/index.html', 'en/stories/index.html', 'partners/index.html', 'privacy/index.html', 'en/privacy/index.html', 'contact/index.html', 'delete-account/index.html', '404.html', 'sitemap.xml', '_redirects', '_headers', '.well-known/apple-app-site-association', '.well-known/assetlinks.json', 'assets/logo.svg', 'assets/og.png'])
+  for (const f of ['index.html', 'en/index.html', 'hubs/index.html', 'en/book/index.html', 'data-safety/index.html', 'en/sign-up/index.html', 'sign-up/index.html', 'partners/index.html', 'privacy/index.html', 'en/privacy/index.html', 'contact/index.html', 'delete-account/index.html', '404.html', 'sitemap.xml', '_redirects', '_headers', '.well-known/apple-app-site-association', '.well-known/assetlinks.json', 'assets/logo.svg', 'assets/og.png'])
     assert.ok(existsSync(join(dir, f)), f);
   const redirects = readFileSync(join(dir, '_redirects'), 'utf8');
   assert.match(redirects, /^\/h\/\* https:\/\/app\.meetlore\.app\/h\/:splat 302$/m);
   assert.match(redirects, /^\/auth\/\* https:\/\/app\.meetlore\.app\/auth\/:splat 302$/m);
   const privacy = readFileSync(join(dir, 'privacy/index.html'), 'utf8');
   assert.match(privacy, /<html lang="vi">/); assert.match(privacy, /Resend/); assert.doesNotMatch(privacy, /Vercel/);
-  assert.match(readFileSync(join(dir, 'en/stories/index.html'), 'utf8'), /x\.supabase\.co/);
+  assert.match(readFileSync(join(dir, 'en/book/index.html'), 'utf8'), /x\.supabase\.co/);
+  assert.match(redirects, /^\/stories \/book 301$/m);
+  const home = readFileSync(join(dir, 'index.html'), 'utf8');
+  assert.match(home, /Tuyên ngôn MeetLore/); assert.match(home, /Đơn vị phát hành/); assert.match(home, /Santa Claus Vietnam Fdt &amp; Mosa/);
+  for (const p of ['/privacy', '/terms', '/community', '/delete-account', '/data-safety', '/sign-up']) assert.ok(home.includes(`href="${p}"`), p);
+  const data = readFileSync(join(dir, 'data-safety/index.html'), 'utf8');
+  assert.match(data, /Supabase/); assert.match(data, /Anthropic/);
+  assert.match(readFileSync(join(dir, 'sign-up/index.html'), 'utf8'), /app\.meetlore\.app\/auth\/sign-up/);
   assert.match(readFileSync(join(dir, '.well-known/apple-app-site-association'), 'utf8'), /MF396VKW87\.app\.meetlore/);
 });

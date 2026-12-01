@@ -93,7 +93,7 @@ Bản tiếng Việt là bản gốc. Bản tiếng Anh có giá trị tương �
 - Tối đa 1 thông báo gần Hub mỗi ngày, có giờ yên tĩnh. Bạn tắt được bất cứ lúc nào; app vẫn dùng được khi không cấp quyền vị trí.
 - MeetLore không lưu vết di chuyển và không hiện khoảng cách hay tọa độ của người khác.
 ### 3. Ảnh giấy tờ
-Nếu bạn chọn tải ảnh, app che bằng khối đặc các phần số giấy tờ (trừ 4 số cuối), mã QR, dòng mã máy đọc, địa chỉ, quê quán và đặc điểm nhận dạng ngay trên điện thoại, xóa thông tin vị trí và thời gian chụp, rồi mới tải lên. Máy chủ không nhận ảnh gốc. Nếu bạn chọn đối chiếu tại Hub, MeetLore không lưu ảnh, chỉ ghi người đối chiếu và thời điểm.
+Khi bạn tải ảnh giấy tờ lên, app che bằng khối đặc các phần số giấy tờ (trừ 4 số cuối), mã QR, dòng mã máy đọc, địa chỉ, quê quán và đặc điểm nhận dạng ngay trên điện thoại, xóa thông tin vị trí và thời gian chụp, rồi mới tải lên. Máy chủ không nhận ảnh gốc. Hub chỉ đối chiếu giấy tờ trực tiếp khi Admin yêu cầu; khi đó MeetLore không lưu thêm ảnh, chỉ ghi người đối chiếu và thời điểm.
 ### 4. Nhà cung cấp và chuyển dữ liệu ra nước ngoài
 - Supabase: cơ sở dữ liệu, đăng nhập, lưu ảnh. Xử lý tại Tokyo, Nhật Bản.
 - Expo, Apple, Google: gửi thông báo đẩy, chỉ gồm nội dung chung, không chứa tin nhắn. Xử lý tại Hoa Kỳ và nơi khác.
@@ -268,7 +268,7 @@ The Vietnamese version is the original. The English version has equivalent effec
 - At most 1 nearby alert per day, with quiet hours. You can turn it off at any time; the app works without location permission.
 - MeetLore does not store movement history and never shows other people's distance or coordinates.
 ### 3. Document photos
-If you choose to upload a photo, the app covers with solid blocks the document number (except the last 4 characters), QR code, machine-readable zone, address, place of origin and identifying marks on your phone, removes location and capture-time metadata, and only then uploads it. Our servers never receive the original photo. If you choose an in-person check at a Hub, no photo is stored; only the checker and time are recorded.
+When you upload a document photo, the app covers with solid blocks the document number (except the last 4 characters), QR code, machine-readable zone, address, place of origin and identifying marks on your phone, removes location and capture-time metadata, and only then uploads it. Our servers never receive the original photo. A Hub checks a document in person only when an Admin asks; no extra photo is stored then, only who checked it and when.
 ### 4. Providers and transfers abroad
 - Supabase: database, sign-in, photo storage. Processed in Tokyo, Japan.
 - Expo, Apple, Google: push notifications containing only generic text, never message content. Processed in the United States and elsewhere.

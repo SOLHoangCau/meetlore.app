@@ -1,4 +1,4 @@
-// Trang web meetlore.app: giới thiệu, Hub, Cộng đồng, Đối tác, Liên hệ và văn bản pháp lý, tiếng Việt và tiếng Anh.
+// Trang web meetlore.app: tuyên ngôn, TriGiao Hub, Sổ TriGiao, Dữ liệu an toàn, Liên hệ, Đăng ký, Đối tác và văn bản pháp lý, tiếng Việt và tiếng Anh.
 // Trang tĩnh, sinh từ dữ liệu của app (catalog, figures, legal) nên luôn khớp với app.
 // App web chạy riêng ở app.meetlore.app. Chạy: npm run build:site → thư mục site-dist/.
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,19 +12,26 @@ export type Lang = 'vi' | 'en';
 const APP = 'https://app.meetlore.app';
 const EMAIL = 'hotro@meetlore.app';
 const PUBLISHER = 'Santa Claus Vietnam Fdt & Mosa Online Service Joint Stock Company';
+/** Đổi live thành true khi app đã lên kho; lúc đó nút tải trỏ tới trang của app. */
+export const STORES = {
+  ios: { live: false, url: 'https://apps.apple.com/app/id6839131851' },
+  android: { live: false, url: 'https://play.google.com/store/apps/details?id=app.meetlore' },
+};
 export const DOCS: LegalDoc[] = ['terms', 'privacy', 'community', 'safety', 'points', 'content', 'delete-account', 'hub-rules'];
-type Page = 'home' | 'hubs' | 'stories' | 'partners' | 'contact' | LegalDoc;
+type Page = 'home' | 'hubs' | 'book' | 'data' | 'contact' | 'signup' | 'partners' | LegalDoc;
 
 const L = {
   vi: {
-    hubs: 'Hub', stories: 'Cộng đồng', partners: 'Đối tác', contact: 'Liên hệ', openApp: 'Mở app', other: 'EN', otherName: 'English',
-    legal: 'Văn bản pháp lý', operator: 'Vận hành bởi Công ty CP Dịch vụ Trực tuyến Mosa, phối hợp với SantaClaus Vietnam Foundation.',
-    publisher: 'Nhà phát hành trên App Store và Google Play', skip: 'Bỏ qua, đến nội dung chính', menu: 'Menu chính',
+    hubs: 'TriGiao Hub', book: 'Sổ TriGiao', data: 'Dữ liệu an toàn', contact: 'Liên hệ', signup: 'Đăng ký', partners: 'Đối tác', signIn: 'Đăng nhập', webApp: 'Dùng trên web',
+    other: 'EN', otherName: 'English', policies: 'Chính sách', product: 'MeetLore', getApp: 'Tải app', soon: 'sắp có',
+    publisherLabel: 'Đơn vị phát hành', operator: 'Vận hành bởi Công ty Cổ phần Dịch vụ Trực tuyến Mosa (MST 0107945928, Số 28C phố Vạn Bảo, phường Ngọc Hà, Hà Nội), phối hợp với SantaClaus Vietnam Foundation.',
+    skip: 'Bỏ qua, đến nội dung chính', menu: 'Menu chính', footNav: 'Liên kết cuối trang',
   },
   en: {
-    hubs: 'Hubs', stories: 'Community', partners: 'Partners', contact: 'Contact', openApp: 'Open app', other: 'VI', otherName: 'Tiếng Việt',
-    legal: 'Legal', operator: 'Operated by Mosa Online Service JSC in cooperation with SantaClaus Vietnam Foundation.',
-    publisher: 'Publisher on the App Store and Google Play', skip: 'Skip to main content', menu: 'Main menu',
+    hubs: 'TriGiao Hubs', book: 'TriGiao Book', data: 'Data & safety', contact: 'Contact', signup: 'Sign up', partners: 'Partners', signIn: 'Sign in', webApp: 'Use on the web',
+    other: 'VI', otherName: 'Tiếng Việt', policies: 'Policies', product: 'MeetLore', getApp: 'Get the app', soon: 'coming soon',
+    publisherLabel: 'Publisher', operator: 'Operated by Mosa Online Service Joint Stock Company (tax code 0107945928, 28C Van Bao Street, Ngoc Ha Ward, Hanoi) in cooperation with SantaClaus Vietnam Foundation.',
+    skip: 'Skip to main content', menu: 'Main menu', footNav: 'Footer links',
   },
 };
 
@@ -52,7 +59,7 @@ export function bodyToHtml(body: string): string {
   return out.join('\n');
 }
 
-const SLUG: Record<Page, string> = { home: '', hubs: 'hubs', stories: 'stories', partners: 'partners', contact: 'contact', terms: 'terms', privacy: 'privacy', community: 'community', safety: 'safety', points: 'points', content: 'content', 'delete-account': 'delete-account', 'hub-rules': 'hub-rules' };
+const SLUG: Record<Page, string> = { home: '', hubs: 'hubs', book: 'book', data: 'data-safety', contact: 'contact', signup: 'sign-up', partners: 'partners', terms: 'terms', privacy: 'privacy', community: 'community', safety: 'safety', points: 'points', content: 'content', 'delete-account': 'delete-account', 'hub-rules': 'hub-rules' };
 export const href = (lang: Lang, p: Page) => { const s = SLUG[p]; return lang === 'vi' ? `/${s}` : `/en/${s}`; };
 
 const CSS = `
@@ -112,19 +119,55 @@ ul.ticks li::before{content:"";position:absolute;left:0;top:7px;width:16px;heigh
 .doc{max-width:760px}.doc main{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 24px}
 .doc h2{font-size:20px;margin:28px 0 8px}.doc ul,.doc ol{padding-left:22px}.doc li{margin-bottom:6px}
 blockquote{margin:12px 0;padding:4px 0 4px 14px;border-left:3px solid var(--son)}
-footer.foot{border-top:1px solid var(--line);margin-top:24px;padding:32px 0 40px;font-size:14px;color:var(--muted)}
-footer.foot .cols{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px}
-footer.foot h4{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin:0 0 8px}
-footer.foot ul{list-style:none;padding:0;margin:0}footer.foot li{margin-bottom:6px}footer.foot a{color:var(--muted)}
+footer.foot{background:#1B2A33;color:#C5CDD2;margin-top:0;padding:48px 0 32px;font-size:14px;line-height:1.6}
+footer.foot .fgrid{display:grid;gap:32px;grid-template-columns:1.4fr 1fr 1fr 1fr}
+@media (max-width:860px){footer.foot .fgrid{grid-template-columns:1fr 1fr}}@media (max-width:520px){footer.foot .fgrid{grid-template-columns:1fr}}
+footer.foot h4{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#fff;margin:0 0 10px}
+footer.foot ul{list-style:none;padding:0;margin:0}footer.foot li{margin-bottom:7px}footer.foot a{color:#C5CDD2}footer.foot a:hover{color:#fff}
+footer.foot .brand{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-family:Lora,Georgia,serif;font-size:22px;font-weight:600;color:#fff}
+footer.foot .brand img{width:36px;height:36px}
+footer.foot .base{border-top:1px solid #33434C;margin-top:32px;padding-top:18px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+footer.foot .soon{font-size:12px;color:#8E9AA1}
+nav.main a.signin{font-weight:600;color:var(--indigo)}nav.main a.btn[aria-current]{background:var(--indigo);color:#fff;font-weight:600}
+.manifesto{list-style:none;counter-reset:m;padding:0;margin:24px 0 0;display:grid;gap:18px 32px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.manifesto li{counter-increment:m;padding:18px 0 0;border-top:2px solid var(--son)}
+.manifesto li::before{content:"0" counter(m);font-family:Lora,Georgia,serif;font-size:15px;font-weight:600;color:var(--son);display:block;margin-bottom:4px}
+.manifesto h3{font-size:21px}.manifesto p{color:var(--muted);margin:0}
+.statement{font-family:Lora,Georgia,serif;font-size:clamp(21px,2.6vw,27px);line-height:1.5;color:var(--indigo);max-width:820px;margin:0}
+.ink{background:var(--indigo);color:#E4EAF2}.ink h2,.ink h3{color:#fff}.ink a{color:#F4E8CC}.ink .kicker{color:#F4E8CC}
+.ink .btn.primary{background:#fff;color:var(--indigo);border-color:#fff}.ink .btn.ghost{color:#fff;border-color:#fff}.ink .btn.ghost:hover{background:rgba(255,255,255,.12);color:#fff}
+.tease a.more{font-weight:600;text-decoration:none}
+table.plain{width:100%;border-collapse:collapse;font-size:15px}table.plain th,table.plain td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}table.plain th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.tablebox{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.docgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.docgrid a{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;text-decoration:none;font-weight:600}
+.docgrid a span{display:block;font-weight:400;font-size:14px;color:var(--muted);margin-top:2px}
+.split{display:grid;gap:32px;grid-template-columns:1.1fr .9fr;align-items:start}@media (max-width:860px){.split{grid-template-columns:1fr}}
+.stores{display:flex;flex-wrap:wrap;gap:10px}.store{display:inline-flex;flex-direction:column;justify-content:center;min-height:52px;padding:8px 16px;border-radius:10px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.2}
+.store small{font-weight:400;font-size:12px;opacity:.8}.store[aria-disabled="true"]{background:var(--sunk);color:var(--muted)}
+ol.steps{padding-left:22px}ol.steps li{margin-bottom:10px}
 `;
+
+function storeLinks(lang: Lang, cls = 'store'): string {
+  const t = L[lang];
+  return (['ios', 'android'] as const).map((k) => {
+    const name = k === 'ios' ? 'App Store' : 'Google Play'; const st = STORES[k];
+    return st.live ? `<a class="${cls}" href="${st.url}" rel="noopener"><small>${lang === 'vi' ? 'Tải trên' : 'Get it on'}</small>${name}</a>`
+      : `<span class="${cls}" aria-disabled="true"><small>${t.soon}</small>${name}</span>`;
+  }).join('');
+}
 
 function layout(lang: Lang, page: Page, title: string, description: string, content: string, wide = true): string {
   const t = L[lang]; const other: Lang = lang === 'vi' ? 'en' : 'vi';
   const cur = (p: Page) => (p === page ? ' aria-current="page"' : '');
-  const main: Page[] = ['hubs', 'stories', 'partners', 'contact'];
-  const navLinks = main.map((p) => `<a href="${href(lang, p)}"${cur(p)}>${t[p as 'hubs']}</a>`).join('');
-  const legal = DOCS.map((d) => `<li><a href="${href(lang, d)}">${esc(LEGAL[lang][d].title)}</a></li>`).join('');
+  const main: Page[] = ['hubs', 'book', 'data', 'contact'];
+  const lbl = (p: Page) => t[p as 'hubs'];
+  const navLinks = main.map((p) => `<a href="${href(lang, p)}"${cur(p)}>${lbl(p)}</a>`).join('');
+  const li = (p: Page, text = lbl(p)) => `<li><a href="${href(lang, p)}">${esc(text)}</a></li>`;
+  const policyOrder: LegalDoc[] = ['privacy', 'terms', 'community', 'safety', 'points', 'content', 'hub-rules', 'delete-account'];
   const full = page === 'home' ? `MeetLore · ${title}` : `${title} · MeetLore`;
+  const storeItems = (['ios', 'android'] as const).map((k) => { const st = STORES[k]; const name = k === 'ios' ? 'App Store' : 'Google Play';
+    return st.live ? `<li><a href="${st.url}" rel="noopener">${name}</a></li>` : `<li>${name} <span class="soon">(${t.soon})</span></li>`; }).join('');
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -150,21 +193,23 @@ function layout(lang: Lang, page: Page, title: string, description: string, cont
 <header class="top">
 <div class="wrap">
 <a class="logo" href="${href(lang, 'home')}" aria-label="MeetLore"><img src="/assets/logo.svg" alt="MeetLore" width="113" height="36"></a>
-<nav class="main" aria-label="${t.menu}">${navLinks}<a class="lang" href="${href(other, page)}" hreflang="${other}" lang="${other}" title="${t.otherName}">${t.other}</a><a class="btn primary" href="${APP}">${t.openApp}</a></nav>
+<nav class="main" aria-label="${t.menu}">${navLinks}<a class="lang" href="${href(other, page)}" hreflang="${other}" lang="${other}" title="${t.otherName}">${t.other}</a><a class="signin" href="${APP}/auth/sign-in">${t.signIn}</a><a class="btn primary" href="${href(lang, 'signup')}"${cur('signup')}>${t.signup}</a></nav>
 </div>
-<nav class="mnav" aria-label="${t.menu}">${main.map((p) => `<a href="${href(lang, p)}"${cur(p)}>${t[p as 'hubs']}</a>`).join('')}</nav>
+<nav class="mnav" aria-label="${t.menu}">${main.map((p) => `<a href="${href(lang, p)}"${cur(p)}>${lbl(p)}</a>`).join('')}<a href="${APP}/auth/sign-in">${t.signIn}</a></nav>
 </header>
 <div id="main" class="${wide ? '' : 'wrap doc'}">
 ${content}
 </div>
 <footer class="foot">
 <div class="wrap">
-<div class="cols">
-<div><img src="/assets/logo.svg" alt="" width="113" height="36" style="height:32px;width:auto;margin-bottom:10px"><p>${t.operator}</p><p>${t.publisher}: ${esc(PUBLISHER)}.</p></div>
-<div><h4>MeetLore</h4><ul><li><a href="${href(lang, 'hubs')}">${t.hubs}</a></li><li><a href="${href(lang, 'stories')}">${t.stories}</a></li><li><a href="${href(lang, 'partners')}">${t.partners}</a></li><li><a href="${href(lang, 'contact')}">${t.contact}</a></li><li><a href="${APP}">${t.openApp}</a></li></ul></div>
-<div><h4>${t.legal}</h4><ul>${legal}</ul></div>
+<div class="fgrid">
+<div><div class="brand"><img src="/assets/mark.svg" alt="" width="36" height="36">MeetLore</div>
+<p><strong style="color:#fff">${t.publisherLabel}:</strong> ${esc(PUBLISHER)}</p><p>${t.operator}</p><p><a href="mailto:${EMAIL}">${EMAIL}</a></p></div>
+<nav aria-label="${t.footNav}"><h4>${t.product}</h4><ul>${li('hubs')}${li('book')}${li('data')}${li('partners')}${li('contact')}</ul></nav>
+<div><h4>${t.policies}</h4><ul>${policyOrder.map((d) => li(d, LEGAL[lang][d].title)).join('')}</ul></div>
+<div><h4>${t.getApp}</h4><ul>${li('signup')}<li><a href="${APP}">${t.webApp}</a></li>${storeItems}</ul></div>
 </div>
-<p style="margin-top:20px">© ${new Date().getFullYear()} MeetLore · <a href="mailto:${EMAIL}">${EMAIL}</a></p>
+<div class="base"><span>© ${new Date().getFullYear()} MeetLore. ${lang === 'vi' ? 'Dành cho người từ 18 tuổi.' : 'For people aged 18 and over.'}</span><span><a href="${href('vi', page)}" lang="vi">Tiếng Việt</a> · <a href="${href('en', page)}" lang="en">English</a></span></div>
 </div>
 </footer>
 </body>
@@ -197,48 +242,60 @@ ${details}${topics}
 
 function home(lang: Lang): string {
   const vi = lang === 'vi';
+  const beliefs = vi
+    ? [['Ai cũng có điều để cho đi', 'Một nghề, một món ăn, một ngôn ngữ, ký ức về một con phố. Giá trị của tri thức không nằm ở bằng cấp: một giờ của nghệ nhân bằng một giờ của giáo sư.'],
+       ['Gặp gỡ ngang hàng', 'Không có người bán và người mua. Không phải hướng dẫn viên, không phải hẹn hò. Hai người cùng cho và cùng nhận.'],
+       ['An toàn đi trước', 'Gặp ở nơi công cộng có người phụ trách. Mọi người đều được xác minh, và chỉ kết nối khi cả hai cùng đồng ý.'],
+       ['Không có tiền giữa người với người', 'Không ai trả hay nhận tiền qua MeetLore. Điểm ghi nhận công sức, không quy ra tiền.'],
+       ['Tri thức được ghi công', 'Người chia sẻ được ghi tên. Cộng đồng bản địa giữ quyền với tri thức của mình và có quyền yêu cầu gỡ.'],
+       ['Dữ liệu của bạn là của bạn', 'Thu ít nhất có thể, không bán, không dùng cho quảng cáo. Bạn xóa được tài khoản bất cứ lúc nào.']]
+    : [['Everyone has something to give', 'A craft, a dish, a language, the memory of a street. Knowledge is not measured by degrees: an artisan’s hour equals a professor’s.'],
+       ['Meeting as equals', 'No sellers and no buyers. Not a tour guide, not a dating app. Two people who both give and both receive.'],
+       ['Safety comes first', 'Meet in public places with someone in charge. Everyone is verified, and you only connect when both of you agree.'],
+       ['No money between people', 'Nobody pays or gets paid through MeetLore. Points recognise effort and have no cash value.'],
+       ['Knowledge is credited', 'The person who shares is named. Local communities keep their rights over their own knowledge and can ask for removal.'],
+       ['Your data is yours', 'We collect as little as we can, never sell it and never use it for ads. You can delete your account at any time.']];
   const steps = vi
-    ? [['Kể điều bạn có thể cho đi', 'Một nghề, một vùng đất, một ngôn ngữ, một món ăn. Rồi chọn điều bạn muốn học từ người khác.'], ['Được xác minh', 'Mọi người dùng khai thông tin thật và được Admin duyệt, sau thời gian chờ tối thiểu 24 đến 48 giờ. Không ai được duyệt tự động.'], ['Gặp nhau tại Hub', 'Hẹn ở một TriGiao Hub, nơi công cộng đã sẵn sàng đón khách. Sau buổi gặp, ghi lại điều đã học vào Sổ TriGiao.']]
-    : [['Share what you can give', 'A craft, a place, a language, a dish. Then choose what you would like to learn from others.'], ['Get verified', 'Everyone gives real details and is approved by an Admin after a minimum 24 to 48-hour wait. Nobody is approved automatically.'], ['Meet at a Hub', 'Meet at a TriGiao Hub, a public place ready to welcome you. Afterwards, write down what you learned in the TriGiao Book.']];
-  const safety = vi
-    ? ['Gặp ở nơi công cộng, tại Hub có người phụ trách.', 'Mọi người đều được xác minh danh tính trước khi kết nối.', 'Không có giao dịch tiền giữa người dùng.', 'Vị trí GPS của bạn không rời khỏi điện thoại.', 'Báo cáo khẩn được ưu tiên xử lý trong 2 giờ, 7:00 đến 22:00.', 'Bạn có thể xóa tài khoản và dữ liệu bất cứ lúc nào.']
-    : ['Meet in public, at a Hub with staff on hand.', 'Everyone is identity-verified before connecting.', 'No money changes hands between users.', 'Your GPS location never leaves your phone.', 'Urgent reports are handled within 2 hours, 7:00 to 22:00.', 'You can delete your account and data at any time.'];
+    ? [['Kể điều bạn có thể cho đi', 'Rồi chọn điều bạn muốn học từ người khác.'], ['Được xác minh', 'Admin duyệt từng hồ sơ sau 24 đến 48 giờ. Không ai được duyệt tự động.'], ['Gặp nhau tại Hub', 'Sau buổi gặp, ghi lại điều đã học vào Sổ TriGiao.']]
+    : [['Share what you can give', 'Then choose what you would like to learn from others.'], ['Get verified', 'An Admin reviews every profile after 24 to 48 hours. Nobody is approved automatically.'], ['Meet at a Hub', 'Afterwards, write down what you learned in the TriGiao Book.']];
+  const teasers: [Page, string, string][] = vi
+    ? [['hubs', 'Nơi gặp có thật', `Quán cà phê, không gian văn hóa ở Hà Nội và Sa Pa nhận làm điểm gặp. Hiện có ${HUBS.length} Hub trong đợt thử nghiệm.`],
+       ['book', 'Điều đã học được giữ lại', 'Ghi chép ngắn về một nghề, một món ăn, một lễ hội, được duyệt và ghi công cho người chia sẻ.'],
+       ['data', 'Biết dữ liệu của bạn đi đâu', 'Chúng tôi thu gì, ai xử lý, giữ bao lâu, và cách bạn xem, sửa hay xóa.']]
+    : [['hubs', 'Real places to meet', `Cafés and cultural spaces in Hanoi and Sa Pa act as meeting points. ${HUBS.length} Hubs are in the pilot.`],
+       ['book', 'What you learn is kept', 'Short notes on a craft, a dish or a festival, reviewed and credited to the person who shared them.'],
+       ['data', 'Know where your data goes', 'What we collect, who processes it, how long we keep it, and how you can see, fix or delete it.']];
   return `
 <section class="hero"><div class="wrap grid">
 <div>
-<div class="kicker">${vi ? 'Du khách và người bản địa' : 'Travellers and locals'}</div>
-<h1>${vi ? 'Gặp người bản địa ở nơi an toàn, trao nhau điều mình biết' : 'Meet locals in a safe place and trade what you know'}</h1>
-<p class="lead">${vi ? 'MeetLore kết nối du khách với người sống tại chỗ qua các TriGiao Hub: quán cà phê, không gian văn hóa được chọn làm điểm gặp. Không phải hướng dẫn viên, không phải hẹn hò. Chỉ là hai người, một chỗ ngồi và một câu chuyện.' : 'MeetLore connects travellers with people who live there, through TriGiao Hubs: cafés and cultural spaces that act as meeting points. Not a tour guide, not a dating app. Just two people, a table and a story.'}</p>
-<div class="actions"><a class="btn primary" href="${APP}">${vi ? 'Dùng thử trên web' : 'Try it on the web'}</a><a class="btn ghost" href="${href(lang, 'hubs')}">${vi ? 'Xem các Hub' : 'See the Hubs'}</a></div>
-<p class="note">${vi ? 'Đang thử nghiệm. Ứng dụng iOS và Android sẽ có trên App Store và Google Play.' : 'In testing. The iOS and Android apps are coming to the App Store and Google Play.'}</p>
+<div class="kicker">${vi ? 'Tuyên ngôn MeetLore' : 'The MeetLore manifesto'}</div>
+<h1>${vi ? 'Đi để hiểu một nơi, qua chính người sống ở đó' : 'Travel to understand a place, through the people who live there'}</h1>
+<p class="lead">${vi ? 'MeetLore kết nối du khách với người bản địa tại các TriGiao Hub: gặp ở nơi an toàn, trao nhau điều mình biết. Chỉ là hai người, một chỗ ngồi và một câu chuyện.' : 'MeetLore connects travellers with locals at TriGiao Hubs: meet somewhere safe and trade what you know. Just two people, a table and a story.'}</p>
+<div class="actions"><a class="btn primary" href="${href(lang, 'signup')}">${vi ? 'Đăng ký tài khoản' : 'Create an account'}</a><a class="btn ghost" href="${href(lang, 'hubs')}">${vi ? 'Xem các Hub' : 'See the Hubs'}</a></div>
+<p class="note">${vi ? 'Đang thử nghiệm ở Hà Nội và Sa Pa · Miễn phí · Từ 18 tuổi · 11 ngôn ngữ' : 'Piloting in Hanoi and Sa Pa · Free · 18+ · 11 languages'}</p>
 </div>
 <div class="mark"><img src="/assets/mark.svg" alt="" width="320" height="320"></div>
 </div></section>
 
 <section class="band"><div class="wrap">
+<p class="statement">${vi ? 'Chúng tôi tin rằng hiểu biết thật về một vùng đất không nằm trong sách hướng dẫn, mà ở người làm nghề, người nấu bữa cơm, người kể chuyện của chính nơi đó. MeetLore được làm ra để những cuộc gặp ấy diễn ra an toàn, công bằng và được ghi nhớ.' : 'We believe real understanding of a place is not in a guidebook, but with the people who practise its crafts, cook its meals and tell its stories. MeetLore exists so those meetings can happen safely, fairly and be remembered.'}</p>
+<ol class="manifesto">${beliefs.map(([a, b]) => `<li><h3>${a}</h3><p>${b}</p></li>`).join('')}</ol>
+</div></section>
+
+<section><div class="wrap">
 <div class="kicker">${vi ? 'Cách hoạt động' : 'How it works'}</div>
 <h2>${vi ? 'Ba bước, không vội' : 'Three steps, no rush'}</h2>
 <div class="cols" style="margin-top:20px">${steps.map(([a, b], i) => `<div class="card step"><div class="n">${i + 1}</div><h3>${a}</h3><p>${b}</p></div>`).join('')}</div>
 </div></section>
 
-<section><div class="wrap">
-<div class="kicker">TriGiao Hub</div>
-<h2>${vi ? 'Nơi bắt đầu' : 'Where it starts'}</h2>
-<p style="max-width:680px">${vi ? 'Đợt thử nghiệm đầu tiên ở Hà Nội và Sa Pa. Mỗi Hub gắn với tri thức của nơi đó: phố nghề, khoa cử, nhuộm chàm, ruộng bậc thang.' : 'The first pilot runs in Hanoi and Sa Pa. Each Hub is tied to local knowledge: craft streets, imperial exams, indigo dyeing, rice terraces.'}</p>
-<div class="cols" style="margin-top:20px">${HUBS.slice(0, 3).map((h) => hubCard(lang, h, false)).join('')}</div>
-<p style="margin-top:20px"><a href="${href(lang, 'hubs')}">${vi ? `Xem cả ${HUBS.length} Hub` : `See all ${HUBS.length} Hubs`} →</a></p>
+<section class="band"><div class="wrap cols tease">
+${teasers.map(([p, h, b]) => `<div class="card"><div class="kicker">${L[lang][p as 'hubs']}</div><h3>${h}</h3><p>${b}</p><p><a class="more" href="${href(lang, p)}">${vi ? 'Xem thêm' : 'Learn more'} →</a></p></div>`).join('')}
 </div></section>
 
-<section class="band"><div class="wrap">
-<div class="kicker">${vi ? 'An toàn' : 'Safety'}</div>
-<h2>${vi ? 'Những điều chúng tôi cam kết' : 'What we commit to'}</h2>
-<ul class="ticks" style="margin-top:20px">${safety.map((s) => `<li>${s}</li>`).join('')}</ul>
-<p style="margin-top:20px"><a href="${href(lang, 'safety')}">${esc(LEGAL[lang].safety.title)}</a> · <a href="${href(lang, 'community')}">${esc(LEGAL[lang].community.title)}</a></p>
-</div></section>
-
-<section><div class="wrap cols">
-<div class="card"><div class="kicker">${vi ? 'Cộng đồng' : 'Community'}</div><h3>${vi ? 'Sổ TriGiao và Giờ tri thức' : 'The TriGiao Book and Knowledge Hours'}</h3><p>${vi ? 'Điều bạn chia sẻ được ghi công, được duyệt và có thể giúp quỹ cộng đồng của Hub.' : 'What you share is credited, reviewed, and can support the Hub’s community fund.'}</p><p><a href="${href(lang, 'stories')}">${vi ? 'Tìm hiểu' : 'Learn more'} →</a></p></div>
-<div class="card"><div class="kicker">${vi ? 'Đối tác' : 'Partners'}</div><h3>${vi ? 'Mở một Hub, tài trợ, hợp tác' : 'Open a Hub, sponsor, collaborate'}</h3><p>${vi ? 'Quán cà phê, nhà văn hóa, cơ sở lưu trú, CLB cộng đồng đều có thể đăng ký làm Hub. Miễn phí.' : 'Cafés, cultural houses, guesthouses and community clubs can apply to be a Hub. Free of charge.'}</p><p><a href="${href(lang, 'partners')}">${vi ? 'Xem cách tham gia' : 'See how to join'} →</a></p></div>
+<section class="ink"><div class="wrap" style="text-align:center">
+<h2>${vi ? 'Sẵn sàng cho cuộc gặp đầu tiên?' : 'Ready for your first meeting?'}</h2>
+<p style="max-width:620px;margin:0 auto 24px">${vi ? 'Tạo tài khoản trên web hoặc trong app, khai điều bạn có thể cho đi, và chờ Admin duyệt.' : 'Create an account on the web or in the app, share what you can give, and wait for an Admin to approve you.'}</p>
+<div class="actions" style="justify-content:center"><a class="btn primary" href="${href(lang, 'signup')}">${vi ? 'Đăng ký' : 'Sign up'}</a><a class="btn ghost" href="${href(lang, 'partners')}">${vi ? 'Mở một Hub' : 'Open a Hub'}</a></div>
 </div></section>`;
 }
 
@@ -247,10 +304,13 @@ function hubs(lang: Lang): string {
   return `
 <section class="hero" style="padding-bottom:24px"><div class="wrap">
 <div class="kicker">TriGiao Hub</div>
-<h1>${vi ? 'Các Hub đang thử nghiệm' : 'Hubs in the pilot'}</h1>
+<h1>${vi ? 'Nơi gặp gỡ có thật, có người phụ trách' : 'Real meeting places, with someone in charge'}</h1>
 <p class="lead">${vi ? 'Hub là nơi công cộng nhận làm điểm gặp: có chỗ ngồi, có người phụ trách, có giờ mở cửa rõ ràng. Bạn chỉ gặp người khác tại Hub sau khi cả hai đã được xác minh và cùng đồng ý.' : 'A Hub is a public place that acts as a meeting point: seating, a person in charge and clear opening hours. You only meet someone at a Hub after you are both verified and both agree.'}</p>
 </div></section>
-<section class="tight" style="padding-top:0"><div class="wrap cols">${HUBS.map((h) => hubCard(lang, h, true)).join('')}</div></section>
+<section class="tight" style="padding-top:0"><div class="wrap">
+<ul class="ticks" style="margin-bottom:28px">${(vi ? ['Khu vực chung có chỗ ngồi, không phải phòng riêng', 'Có người phụ trách và giờ mở cửa rõ ràng', 'Có văn bản đồng ý của cơ sở trước khi hoạt động', 'Không bán thứ hạng: Hub nào cũng hiện như nhau'] : ['A shared area with seating, never a private room', 'Someone in charge and clear opening hours', 'A signed venue agreement before going live', 'No paid ranking: every Hub is shown equally']).map((x) => `<li>${x}</li>`).join('')}</ul>
+<h2>${vi ? 'Các Hub trong đợt thử nghiệm' : 'Hubs in the pilot'}</h2>
+<div class="cols" style="margin-top:16px">${HUBS.map((h) => hubCard(lang, h, true)).join('')}</div></div></section>
 <section class="band"><div class="wrap cols">
 <div><h2>${vi ? 'Muốn có Hub ở nơi bạn sống?' : 'Want a Hub where you live?'}</h2><p>${vi ? 'Đề xuất trong app. Chúng tôi chấm theo nhu cầu, tri thức địa phương, an toàn và sự đồng ý của cộng đồng.' : 'Suggest one in the app. We score requests on demand, local knowledge, safety and community consent.'}</p><a class="btn ghost" href="${APP}/hub-request">${vi ? 'Đề xuất Hub' : 'Suggest a Hub'}</a></div>
 <div><h2>${vi ? 'Bạn có một không gian?' : 'Do you run a space?'}</h2><p>${vi ? 'Quán cà phê, nhà văn hóa, cơ sở lưu trú, CLB cộng đồng có thể đăng ký. Admin đến khảo sát trước khi duyệt.' : 'Cafés, cultural houses, guesthouses and community clubs can apply. An Admin visits before approval.'}</p><a class="btn ghost" href="${href(lang, 'partners')}">${vi ? 'Đăng ký làm Hub' : 'Apply to be a Hub'}</a></div>
@@ -265,13 +325,13 @@ export function figureData(lang: Lang) {
   return { dated: Object.entries(FIGURES).map(([k, f]) => lite(lang, k, f)), undated: UNDATED.map((f) => lite(lang, '', f)) };
 }
 
-function stories(lang: Lang, mediaBase: string | null): string {
+function book(lang: Lang, mediaBase: string | null): string {
   const vi = lang === 'vi';
   const data = JSON.stringify(figureData(lang)).replace(/</g, '\\u003c');
   const label = vi ? { today: 'Nhân vật hôm nay', remember: 'Nhân vật để nhớ', born: 'Sinh ngày', ai: 'Ký họa minh họa bằng AI' } : { today: 'Born on this day', remember: 'A figure to remember', born: 'Born', ai: 'AI-assisted illustrative sketch' };
   return `
 <section class="hero" style="padding-bottom:24px"><div class="wrap">
-<div class="kicker">${vi ? 'Cộng đồng' : 'Community'}</div>
+<div class="kicker">${vi ? 'Sổ TriGiao' : 'The TriGiao Book'}</div>
 <h1>${vi ? 'Tri thức được ghi công, không bị bán' : 'Knowledge that is credited, not sold'}</h1>
 <p class="lead">${vi ? 'Mỗi buổi gặp có thể để lại một điều đáng nhớ. MeetLore giúp ghi lại, duyệt và ghi công cho người đã chia sẻ, đồng thời tôn trọng quyền của cộng đồng với tri thức của họ.' : 'Every meeting can leave something worth keeping. MeetLore helps record it, review it and credit the person who shared it, while respecting each community’s rights over its own knowledge.'}</p>
 </div></section>
@@ -338,18 +398,107 @@ ${cards.map(([title, body, items, link, cta]) => `<div class="card"><h3>${title}
 </div></section>`;
 }
 
+/** Lấy một mục "### n." trong văn bản pháp lý, để trang web luôn khớp với chính sách. */
+export function legalSection(body: string, n: number): string {
+  const parts = body.split(/\n(?=### )/); const sec = parts.find((p) => p.startsWith(`### ${n}.`));
+  return sec ? sec.split('\n').slice(1).join('\n') : '';
+}
+
+const pageHead = (kicker: string, h1: string, lead: string) => `<section class="hero" style="padding-bottom:24px"><div class="wrap"><div class="kicker">${kicker}</div><h1>${h1}</h1><p class="lead">${lead}</p></div></section>`;
+const mail = (subject: string) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}`;
+
+function dataSafety(lang: Lang): string {
+  const vi = lang === 'vi'; const P = LEGAL[lang].privacy.body;
+  const summary = vi
+    ? ['Chỉ thu dữ liệu cần để kết nối an toàn; không bán, không dùng cho quảng cáo.', 'Ảnh giấy tờ được che phần nhạy cảm ngay trên điện thoại; máy chủ không nhận ảnh gốc và xóa ảnh 30 ngày sau khi duyệt.', 'Vị trí GPS được so trên điện thoại để báo gần Hub, không gửi lên máy chủ, không lưu vết di chuyển.', 'AI chỉ giúp sơ duyệt hồ sơ; mọi quyết định do Admin là con người đưa ra. Dữ liệu gửi AI không dùng để huấn luyện.', 'Tin nhắn chỉ hai người trong cuộc thấy; Admin chỉ đọc tin nằm trong báo cáo.', 'Bạn xem, sửa, tải về hoặc xóa dữ liệu bất cứ lúc nào.']
+    : ['We collect only what is needed for safe connections; we never sell it or use it for ads.', 'Sensitive parts of ID photos are covered on your phone; our servers never get the original and delete the photo 30 days after review.', 'GPS is compared on your phone for Hub alerts, never sent to our servers, and no movement history is kept.', 'AI only helps pre-screen profiles; every decision is made by a human Admin. Data sent to the AI is not used for training.', 'Only the two people in a conversation see its messages; Admins read only messages included in a report.', 'You can view, correct, download or delete your data at any time.'];
+  const rights: [string, string, string, string][] = vi
+    ? [['Xem và sửa', 'Phần lớn thông tin sửa được ngay trong app.', `${APP}/me/privacy`, 'Mở Tôi → Quyền riêng tư'],
+       ['Nhận bản sao dữ liệu', 'Gửi email từ địa chỉ bạn đã đăng ký; chúng tôi gửi bản sao trong thời hạn luật định.', mail('Yêu cầu bản sao dữ liệu'), 'Gửi yêu cầu'],
+       ['Rút lại đồng ý hoặc hạn chế xử lý', 'Rút lại đồng ý xác minh sẽ dừng các chức năng kết nối.', mail('Rút lại đồng ý / hạn chế xử lý'), 'Gửi yêu cầu'],
+       ['Xóa tài khoản', 'Xóa ngay trong app, hoặc theo hướng dẫn nếu đã gỡ app.', href(lang, 'delete-account'), 'Xem cách xóa'],
+       ['Khiếu nại', 'Nếu bạn cho rằng dữ liệu bị xử lý sai, hãy cho chúng tôi biết.', mail('Khiếu nại về dữ liệu cá nhân'), 'Gửi khiếu nại']]
+    : [['View and correct', 'Most details can be changed right in the app.', `${APP}/me/privacy`, 'Open Me → Privacy'],
+       ['Get a copy of your data', 'Email us from your registered address; we send a copy within the legal time limit.', mail('Data copy request'), 'Send a request'],
+       ['Withdraw consent or restrict processing', 'Withdrawing consent to verification stops connection features.', mail('Withdraw consent / restrict processing'), 'Send a request'],
+       ['Delete your account', 'Delete it in the app, or follow the steps if you have removed the app.', href(lang, 'delete-account'), 'See how'],
+       ['Complain', 'If you think your data was handled wrongly, tell us.', mail('Personal data complaint'), 'Send a complaint']];
+  const docs: [LegalDoc, string][] = vi
+    ? [['privacy', 'Thu gì, vì sao, giữ bao lâu'], ['terms', 'Điều kiện dùng MeetLore'], ['community', 'Cư xử với nhau thế nào'], ['safety', 'Chuẩn bị và gặp mặt an toàn'], ['points', 'Điểm, Giờ tri thức, ưu đãi'], ['content', 'Quyền với nội dung bạn viết'], ['hub-rules', 'Điều Hub cam kết'], ['delete-account', 'Xóa tài khoản và dữ liệu']]
+    : [['privacy', 'What we collect, why, how long'], ['terms', 'Conditions for using MeetLore'], ['community', 'How we treat each other'], ['safety', 'Preparing and meeting safely'], ['points', 'Points, Knowledge Hours, rewards'], ['content', 'Rights in what you write'], ['hub-rules', 'What Hubs commit to'], ['delete-account', 'Deleting your account and data']];
+  return `
+${pageHead(L[lang].data, vi ? 'Dữ liệu của bạn, quyền của bạn' : 'Your data, your rights', vi ? 'Bạn nên biết rõ MeetLore giữ gì về mình, ai xử lý giúp chúng tôi, và cách bạn kiểm soát dữ liệu đó. Trang này tóm tắt; bản đầy đủ nằm trong Chính sách riêng tư.' : 'You should know exactly what MeetLore keeps about you, who processes it for us, and how you stay in control. This page is a summary; the full text is in the Privacy Policy.')}
+<section class="tight" style="padding-top:0"><div class="wrap"><ul class="ticks">${summary.map((x) => `<li>${x}</li>`).join('')}</ul></div></section>
+<section class="band"><div class="wrap">
+<h2>${vi ? 'Ai xử lý dữ liệu giúp chúng tôi' : 'Who processes data for us'}</h2>
+<div class="doc" style="max-width:none">${bodyToHtml(legalSection(P, 4))}</div>
+</div></section>
+<section><div class="wrap">
+<h2>${vi ? 'Thực hiện quyền của bạn' : 'Use your rights'}</h2>
+<p style="max-width:720px">${vi ? 'Để bảo vệ bạn, yêu cầu qua email cần gửi từ địa chỉ đã đăng ký tài khoản. Chúng tôi trả lời trong vòng 3 ngày làm việc.' : 'To protect you, email requests must come from the address registered to your account. We reply within 3 working days.'}</p>
+<div class="cols" style="margin-top:16px">${rights.map(([h, b, link, cta]) => `<div class="card"><h3>${h}</h3><p>${b}</p><a href="${link}">${cta} →</a></div>`).join('')}</div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>${vi ? 'An toàn khi gặp mặt' : 'Safety when meeting'}</h2>
+<p style="max-width:720px">${vi ? 'Lần gặp đầu luôn ở Hub. Có việc khẩn cấp: gọi 113 (công an) hoặc 115 (cấp cứu) trước, rồi báo trong app tại mục Báo cáo. Báo cáo khẩn được xử lý trong 2 giờ, từ 7:00 đến 22:00.' : 'Your first meeting is always at a Hub. In an emergency, call 113 (police) or 115 (ambulance) in Vietnam first, then report it in the app. Urgent reports are handled within 2 hours, 7:00 to 22:00.'}</p>
+<p><a href="${href(lang, 'safety')}">${esc(LEGAL[lang].safety.title)} →</a></p>
+</div></section>
+<section><div class="wrap">
+<h2>${vi ? 'Chính sách và điều khoản' : 'Policies and terms'}</h2>
+<div class="docgrid" style="margin-top:16px">${docs.map(([d, sub]) => `<a href="${href(lang, d)}">${esc(LEGAL[lang][d].title)}<span>${sub}</span></a>`).join('')}</div>
+</div></section>`;
+}
+
 function contact(lang: Lang): string {
   const vi = lang === 'vi';
-  return [
-    `<p>${vi ? 'Mọi câu hỏi về tài khoản, an toàn, dữ liệu cá nhân hoặc hợp tác Hub, vui lòng gửi email:' : 'For questions about your account, safety, personal data or Hub partnerships, please email:'}</p>`,
-    `<p><strong><a href="mailto:${EMAIL}">${EMAIL}</a></strong></p>`,
-    `<p>${vi ? 'Chúng tôi trả lời trong vòng 3 ngày làm việc. Việc khẩn cấp về an toàn khi đang gặp mặt: hãy gọi 113 (công an) hoặc 115 (cấp cứu) trước, rồi báo cho chúng tôi trong app tại mục Báo cáo.' : 'We reply within 3 working days. For an urgent safety issue during a meeting, call 113 (police) or 115 (ambulance) in Vietnam first, then tell us in the app under Report.'}</p>`,
-    `<h2>${vi ? 'Đơn vị vận hành' : 'Operator'}</h2>`,
-    `<p>${vi ? 'Công ty Cổ phần Dịch vụ Trực tuyến Mosa, mã số thuế 0107945928, Số 28C phố Vạn Bảo, phường Ngọc Hà, TP Hà Nội, phối hợp với SantaClaus Vietnam Foundation.' : 'Mosa Online Service Joint Stock Company, tax code 0107945928, 28C Van Bao Street, Ngoc Ha Ward, Hanoi, in cooperation with SantaClaus Vietnam Foundation.'}</p>`,
-    `<p>${L[lang].publisher}: ${esc(PUBLISHER)}.</p>`,
-    `<h2>${vi ? 'Xóa tài khoản và dữ liệu' : 'Delete your account and data'}</h2>`,
-    `<p>${vi ? 'Trong app: Tôi → Quyền riêng tư → Xóa tài khoản. Hướng dẫn đầy đủ' : 'In the app: Me → Privacy → Delete account. Full instructions'}: <a href="${href(lang, 'delete-account')}">${esc(LEGAL[lang]['delete-account'].title)}</a>.</p>`,
-  ].join('\n');
+  const cards: [string, string, string, string][] = vi
+    ? [['Tài khoản và hỗ trợ', 'Không đăng nhập được, hồ sơ chưa được duyệt, lỗi trong app.', mail('Hỗ trợ tài khoản'), EMAIL],
+       ['Dữ liệu cá nhân', 'Xem, sao chép, sửa, xóa dữ liệu hoặc khiếu nại.', href(lang, 'data'), 'Trang Dữ liệu an toàn'],
+       ['Hợp tác và mở Hub', 'Quán cà phê, không gian văn hóa, đối tác ưu đãi, nhà tài trợ.', href(lang, 'partners'), 'Trang Đối tác'],
+       ['Báo chí', 'Thông tin về MeetLore và đợt thử nghiệm.', mail('Báo chí'), EMAIL]]
+    : [['Account and support', 'Cannot sign in, profile not yet approved, a bug in the app.', mail('Account support'), EMAIL],
+       ['Personal data', 'See, copy, correct or delete your data, or complain.', href(lang, 'data'), 'Data & safety page'],
+       ['Partnerships and Hubs', 'Cafés, cultural spaces, reward partners, sponsors.', href(lang, 'partners'), 'Partners page'],
+       ['Press', 'About MeetLore and the pilot.', mail('Press'), EMAIL]];
+  return `
+${pageHead(L[lang].contact, vi ? 'Liên hệ MeetLore' : 'Contact MeetLore', vi ? 'Chúng tôi trả lời trong vòng 3 ngày làm việc.' : 'We reply within 3 working days.')}
+<section class="tight" style="padding-top:0"><div class="wrap">
+<div class="card" style="border-color:var(--son);background:var(--son-soft);margin-bottom:24px"><h3>${vi ? 'Đang gặp nguy hiểm?' : 'In danger right now?'}</h3><p>${vi ? 'Gọi 113 (công an) hoặc 115 (cấp cứu) trước, rồi báo cho chúng tôi trong app tại mục Báo cáo.' : 'Call 113 (police) or 115 (ambulance) in Vietnam first, then tell us in the app under Report.'}</p></div>
+<div class="cols">${cards.map(([h, b, link, cta]) => `<div class="card"><h3>${h}</h3><p>${b}</p><a href="${link}">${cta}</a></div>`).join('')}</div>
+</div></section>
+<section class="band"><div class="wrap split">
+<div><h2>${vi ? 'Đơn vị phát hành và vận hành' : 'Publisher and operator'}</h2>
+<p><strong>${L[lang].publisherLabel}:</strong> ${esc(PUBLISHER)}</p>
+<p>${L[lang].operator}</p></div>
+<div><h2>${vi ? 'Xóa tài khoản' : 'Delete your account'}</h2><p>${vi ? 'Trong app: Tôi → Quyền riêng tư → Xóa tài khoản.' : 'In the app: Me → Privacy → Delete account.'}</p><p><a href="${href(lang, 'delete-account')}">${esc(LEGAL[lang]['delete-account'].title)} →</a></p></div>
+</div></section>`;
+}
+
+function signUp(lang: Lang): string {
+  const vi = lang === 'vi';
+  const need = vi
+    ? ['Đủ 18 tuổi, là du khách hoặc người đang sống ở nơi có Hub.', 'Một địa chỉ email để nhận mã xác nhận.', 'Ảnh giấy tờ tùy thân: app tự che số giấy tờ, mã QR, địa chỉ ngay trên điện thoại trước khi gửi.', 'Một người trợ giúp để liên hệ khi khẩn cấp.']
+    : ['You are 18 or older, a traveller or someone living where there is a Hub.', 'An email address to receive a confirmation code.', 'A photo of your ID: the app covers the number, QR code and address on your phone before sending.', 'A helper we can contact in an emergency.'];
+  const steps = vi
+    ? ['Tạo tài khoản bằng email và mật khẩu.', 'Khai điều bạn có thể cho đi và muốn học, ngôn ngữ, kế hoạch chuyến đi.', 'Tải ảnh giấy tờ và ảnh chân dung để xác minh.', 'Chờ Admin duyệt (24 đến 48 giờ). Trong lúc chờ, bạn vẫn xem Hub và Sổ TriGiao.']
+    : ['Create an account with an email and password.', 'Share what you can give and want to learn, your languages and trip plans.', 'Upload an ID photo and a portrait for verification.', 'Wait for an Admin to approve you (24 to 48 hours). Meanwhile you can browse Hubs and the TriGiao Book.'];
+  return `
+${pageHead(L[lang].signup, vi ? 'Tạo tài khoản MeetLore' : 'Create your MeetLore account', vi ? 'Miễn phí. Dùng được trên web, iPhone và Android với cùng một tài khoản.' : 'Free. Use the same account on the web, iPhone and Android.')}
+<section class="tight" style="padding-top:0"><div class="wrap split">
+<div>
+<h2>${vi ? 'Bạn cần chuẩn bị' : 'What you need'}</h2>
+<ul class="ticks" style="grid-template-columns:1fr">${need.map((x) => `<li>${x}</li>`).join('')}</ul>
+<h2 style="margin-top:32px">${vi ? 'Các bước' : 'Steps'}</h2>
+<ol class="steps">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>
+</div>
+<div class="card" style="padding:28px">
+<h2>${vi ? 'Bắt đầu' : 'Get started'}</h2>
+<div class="actions" style="flex-direction:column"><a class="btn primary" style="text-align:center" href="${APP}/auth/sign-up">${vi ? 'Đăng ký trên web' : 'Sign up on the web'}</a><a class="btn ghost" style="text-align:center" href="${APP}/auth/sign-in">${vi ? 'Đã có tài khoản? Đăng nhập' : 'Have an account? Sign in'}</a></div>
+<p class="note" style="margin-top:8px">${vi ? 'Hoặc tải app' : 'Or get the app'}</p>
+<div class="stores">${storeLinks(lang)}</div>
+<p class="note" style="margin-top:18px">${vi ? 'Khi tạo tài khoản, bạn đồng ý với' : 'By creating an account you accept the'} <a href="${href(lang, 'terms')}">${esc(LEGAL[lang].terms.title)}</a>, <a href="${href(lang, 'community')}">${esc(LEGAL[lang].community.title)}</a> ${vi ? 'và đã đọc' : 'and have read the'} <a href="${href(lang, 'privacy')}">${esc(LEGAL[lang].privacy.title)}</a>.</p>
+</div>
+</div></section>`;
 }
 
 const docPage = (title: string, inner: string, note?: string) => `<main style="margin:32px 0"><h1 style="font-size:clamp(28px,4.5vw,38px)">${esc(title)}</h1>${note ? `<p><span class="tag">${esc(note)}</span></p>` : ''}${inner}</main>`;
@@ -357,6 +506,8 @@ const docPage = (title: string, inner: string, note?: string) => `<main style="m
 // Đường dẫn của app được chuyển sang app.meetlore.app. Trên điện thoại đã cài app, /h, /k, /invite mở thẳng app trước khi tới đây.
 export const REDIRECTS = `# Cloudflare Pages: chuyển các đường dẫn của app sang app.meetlore.app
 /legal/:doc /:doc 301
+/stories /book 301
+/en/stories /en/book 301
 /xoa-tai-khoan /delete-account 301
 /en/legal/:doc /en/:doc 301
 /h/* ${APP}/h/:splat 302
@@ -378,17 +529,20 @@ export function buildSite(out: string, opts: { mediaBase?: string | null } = {})
   const media = opts.mediaBase ?? null;
   for (const lang of ['vi', 'en'] as Lang[]) {
     const vi = lang === 'vi'; const base = vi ? '' : 'en/';
+    const t = L[lang];
     put(`${base}index.html`, layout(lang, 'home', vi ? 'Gặp người bản địa, trao nhau tri thức' : 'Meet locals, trade knowledge', vi ? 'MeetLore kết nối du khách với người bản địa tại các TriGiao Hub ở Hà Nội và Sa Pa: gặp ở nơi an toàn, trao nhau điều mình biết.' : 'MeetLore connects travellers with locals at TriGiao Hubs in Hanoi and Sa Pa: meet somewhere safe and trade what you know.', home(lang)));
-    put(`${base}hubs/index.html`, layout(lang, 'hubs', vi ? 'Các Hub' : 'Hubs', vi ? 'Các TriGiao Hub đang thử nghiệm ở Hà Nội và Sa Pa.' : 'TriGiao Hubs in the Hanoi and Sa Pa pilot.', hubs(lang)));
-    put(`${base}stories/index.html`, layout(lang, 'stories', vi ? 'Cộng đồng' : 'Community', vi ? 'Sổ TriGiao, Giờ tri thức, quỹ cộng đồng và nhân vật hôm nay.' : 'The TriGiao Book, Knowledge Hours, community funds and a figure for today.', stories(lang, media)));
-    put(`${base}partners/index.html`, layout(lang, 'partners', vi ? 'Đối tác' : 'Partners', vi ? 'Mở một TriGiao Hub, làm đối tác ưu đãi hoặc nhà tài trợ của MeetLore.' : 'Open a TriGiao Hub, become a reward partner or a MeetLore sponsor.', partners(lang)));
-    put(`${base}contact/index.html`, layout(lang, 'contact', L[lang].contact, vi ? 'Liên hệ MeetLore và thông tin đơn vị vận hành.' : 'Contact MeetLore and operator details.', docPage(L[lang].contact, contact(lang)), false));
+    put(`${base}hubs/index.html`, layout(lang, 'hubs', t.hubs, vi ? 'Các TriGiao Hub đang thử nghiệm ở Hà Nội và Sa Pa.' : 'TriGiao Hubs in the Hanoi and Sa Pa pilot.', hubs(lang)));
+    put(`${base}book/index.html`, layout(lang, 'book', t.book, vi ? 'Sổ TriGiao, Giờ tri thức, quỹ cộng đồng và nhân vật hôm nay.' : 'The TriGiao Book, Knowledge Hours, community funds and a figure for today.', book(lang, media)));
+    put(`${base}data-safety/index.html`, layout(lang, 'data', t.data, vi ? 'MeetLore thu gì, ai xử lý, giữ bao lâu và cách bạn xem, sửa, xóa dữ liệu.' : 'What MeetLore collects, who processes it, how long it is kept, and how to view, correct or delete it.', dataSafety(lang)));
+    put(`${base}contact/index.html`, layout(lang, 'contact', t.contact, vi ? 'Liên hệ MeetLore và thông tin đơn vị phát hành.' : 'Contact MeetLore and publisher details.', contact(lang)));
+    put(`${base}sign-up/index.html`, layout(lang, 'signup', t.signup, vi ? 'Tạo tài khoản MeetLore trên web, iPhone hoặc Android.' : 'Create a MeetLore account on the web, iPhone or Android.', signUp(lang)));
+    put(`${base}partners/index.html`, layout(lang, 'partners', t.partners, vi ? 'Mở một TriGiao Hub, làm đối tác ưu đãi hoặc nhà tài trợ của MeetLore.' : 'Open a TriGiao Hub, become a reward partner or a MeetLore sponsor.', partners(lang)));
     for (const d of DOCS) put(`${base}${d}/index.html`, layout(lang, d, LEGAL[lang][d].title, LEGAL[lang][d].title, docPage(LEGAL[lang][d].title, bodyToHtml(LEGAL[lang][d].body), LEGAL_DRAFT[lang]), false));
   }
   put('_redirects', REDIRECTS);
   put('404.html', layout('vi', 'home', 'Không tìm thấy trang', 'Không tìm thấy trang', `<section class="hero"><div class="wrap"><h1>Không tìm thấy trang · Page not found</h1><p class="lead">Trang này không có hoặc đã chuyển chỗ.</p><div class="actions"><a class="btn primary" href="/">Trang chủ</a><a class="btn ghost" href="/en/">Home (English)</a></div></div></section>`));
   put('robots.txt', 'User-agent: *\nAllow: /\nSitemap: https://meetlore.app/sitemap.xml\n');
-  const pages: Page[] = ['home', 'hubs', 'stories', 'partners', 'contact', ...DOCS];
+  const pages: Page[] = ['home', 'hubs', 'book', 'data', 'contact', 'signup', 'partners', ...DOCS];
   put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.flatMap((p) => (['vi', 'en'] as Lang[]).map((l) => `<url><loc>https://meetlore.app${href(l, p)}</loc></url>`)).join('\n')}\n</urlset>\n`);
   // Tệp xác minh liên kết app phải nằm ở meetlore.app.
   cpSync(join(root, 'public', '.well-known'), join(out, '.well-known'), { recursive: true }); files.push('.well-known/');
@@ -407,5 +561,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   rmSync(out, { recursive: true, force: true });
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '');
   const files = buildSite(out, { mediaBase: url ? `${url}/storage/v1/object/public/media/figures/` : null });
-  console.log(`Đã tạo ${files.length} mục trong site-dist/${url ? '' : ' (chưa có EXPO_PUBLIC_SUPABASE_URL nên trang Cộng đồng không hiện ảnh nhân vật)'}`);
+  console.log(`Đã tạo ${files.length} mục trong site-dist/${url ? '' : ' (chưa có EXPO_PUBLIC_SUPABASE_URL nên trang Sổ TriGiao không hiện ảnh nhân vật)'}`);
 }

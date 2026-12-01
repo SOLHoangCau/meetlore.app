@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
 import { Platform, Share } from 'react-native';
 import { FIGURES, UNDATED, type Figure } from '../../src/data/figures';
 import { loadFigures } from '../../src/lib/figureSource';
@@ -18,9 +19,15 @@ function download(name: string, text: string) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   } else Share.share({ message: text, title: name }).catch(() => {});
 }
-function pickFile(onText: (t: string) => void) {
-  const input = document.createElement('input'); input.type = 'file'; input.accept = '.csv,text/csv';
-  input.onchange = () => { const f = input.files?.[0]; if (f) f.text().then(onText); }; input.click();
+function pickFile(onText: (t: string) => void, onError: () => void) {
+  if (Platform.OS === 'web') {
+    const input = document.createElement('input'); input.type = 'file'; input.accept = '.csv,text/csv';
+    input.onchange = () => { const f = input.files?.[0]; if (f) f.text().then(onText); }; input.click();
+    return;
+  }
+  DocumentPicker.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'text/plain', 'application/vnd.ms-excel', '*/*'], copyToCacheDirectory: true })
+    .then(async (r) => { if (r.canceled || !r.assets?.[0]) return; const res = await fetch(r.assets[0].uri); onText(await res.text()); })
+    .catch(onError);
 }
 
 export default function AdminFigures() {
@@ -42,7 +49,7 @@ export default function AdminFigures() {
     <Card><H2 style={{ marginBottom: 6 }}>{t('figCsvTitle')}</H2><P muted style={{ marginBottom: 10 }}>{t('figCsvB')}</P>
       <Wrap><Btn kind="secondary" label={t('figCsvTemplate')} onPress={() => download('meetlore-nhan-vat-mau.csv', figuresToCsv(asList(FIGURES, UNDATED)))} /><Btn kind="ghost" label={t('figCsvExport')} onPress={exportNow} /></Wrap>
       <Gap h={8} />
-      {Platform.OS === 'web' && <><Btn kind="secondary" label={t('figCsvPick')} onPress={() => pickFile((x) => { setText(x); check(x); })} /><Gap h={8} /></>}
+      <Btn label={t('figCsvPick')} onPress={() => pickFile((x) => { setText(x); check(x); }, () => setMsg({ tone: 'son', text: t('figCsvPickErr') }))} /><Gap h={8} />
       <Field label={t('figCsvPaste')} multiline value={text} onChangeText={(x) => { setText(x); setItems(null); }} autoCapitalize="none" autoCorrect={false} />
       <Btn kind="secondary" disabled={!text.trim()} label={t('figCsvCheck')} onPress={() => check()} />
       {items && <><Gap h={8} />{issues.length ? <Banner tone="son" title={t('figCsvBad', { n: issues.length })}>{issues.slice(0, 20).map((x, i) => <Small key={i}>{issueText(x)}</Small>)}</Banner>
