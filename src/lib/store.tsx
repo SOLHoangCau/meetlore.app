@@ -108,7 +108,7 @@ function useActions(s: State, set: (f: (x: State) => State) => void, refresh: ()
     patch, refresh,
     clearError: () => patch({ lastError: null }),
     setProfile: (x: Partial<Profile>) => set((o) => ({ ...o, profile: { ...o.profile, ...x } })),
-    signIn: async (email: string) => { patch({ email }); if (!isDemo) await refresh().catch(fail); },
+    signIn: async (email: string) => { if (isDemo) return patch({ email }); try { await refresh(); } catch (e) { fail(e); patch({ email }); } },
     signOut: () => { if (!isDemo) live.signOut().catch(() => {}); set(() => ({ ...initial, uiLocale: s.uiLocale, locale: s.locale })); },
     saveBasics: async (birth: string) => {
       const p = s.profile; patch({ profile: { ...p, birthYear: birth ? Number(birth.slice(0, 4)) : p.birthYear } });
