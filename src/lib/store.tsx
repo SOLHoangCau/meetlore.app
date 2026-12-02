@@ -108,7 +108,9 @@ function useActions(s: State, set: (f: (x: State) => State) => void, refresh: ()
     patch, refresh,
     clearError: () => patch({ lastError: null }),
     setProfile: (x: Partial<Profile>) => set((o) => ({ ...o, profile: { ...o.profile, ...x } })),
-    signIn: async (email: string) => { if (isDemo) return patch({ email }); try { await refresh(); } catch (e) { fail(e); patch({ email }); } },
+    // Tải hồ sơ xong rồi mới đặt email: trang chủ (vẫn nằm dưới màn hình đăng nhập) chuyển hướng ngay khi thấy email,
+    // nếu đặt sớm thì nó thấy hồ sơ còn trống và đưa người đã khai xong về bước 1/11.
+    signIn: async (email: string) => { if (isDemo) return patch({ email }); await refresh(); }, // lỗi tải hồ sơ hiện ngay trên màn hình đăng nhập
     signOut: () => { if (!isDemo) live.signOut().catch(() => {}); set(() => ({ ...initial, uiLocale: s.uiLocale, locale: s.locale })); },
     saveBasics: async (birth: string) => {
       const p = s.profile; patch({ profile: { ...p, birthYear: birth ? Number(birth.slice(0, 4)) : p.birthYear } });
@@ -243,7 +245,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (isDemo) { AsyncStorage.getItem(KEY).then((v) => { if (v) setS({ ...initial, ...JSON.parse(v), lastError: null }); }).catch(() => {}).finally(() => { loaded.current = true; setReady(true); }); return; }
     setS((o) => ({ ...o, knowledge: [], sessions: [], offers: [], people: [], incoming: [], metrics: [] }));
     AsyncStorage.getItem(LOCALE_KEY).then((v) => { if (v && (UI_LOCALES as string[]).includes(v)) setS((o) => (o.userId ? o : { ...o, uiLocale: v as UiLocale, locale: contentLocale(v as UiLocale) })); }).catch(() => {});
-    refresh().catch(() => {}).finally(() => { loaded.current = true; setReady(true); });
+    refresh().catch((e) => setS((o) => ({ ...o, lastError: e instanceof Error ? e.message : String(e) }))).finally(() => { loaded.current = true; setReady(true); });
   }, [refresh]);
   useEffect(() => { if (isDemo && loaded.current) AsyncStorage.setItem(KEY, JSON.stringify(s)).catch(() => {}); }, [s]);
   const a = useActions(s, set, refresh);
