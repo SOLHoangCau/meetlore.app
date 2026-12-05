@@ -67,6 +67,7 @@ const CSS = `
 [hidden]{display:none!important}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@font-face{font-family:Lora;font-style:normal;font-display:swap;font-weight:400 700;src:url(/assets/fonts/lora-vietnamese-wght-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}@font-face{font-family:Lora;font-style:normal;font-display:swap;font-weight:400 700;src:url(/assets/fonts/lora-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Lora;font-style:italic;font-display:swap;font-weight:400 700;src:url(/assets/fonts/lora-vietnamese-wght-italic.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}@font-face{font-family:Lora;font-style:italic;font-display:swap;font-weight:400 700;src:url(/assets/fonts/lora-latin-wght-italic.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 h1,h2,h3{font-family:Lora,Georgia,"Times New Roman",serif;line-height:1.25;color:var(--ink);text-wrap:balance}
 h1{font-size:clamp(30px,5.2vw,48px);margin:0 0 16px}h2{font-size:clamp(23px,3.4vw,30px);margin:0 0 12px}h3{font-size:20px;margin:0 0 6px}
 p{margin:0 0 14px}a{color:var(--indigo)}a:hover{color:var(--son)}
@@ -270,7 +271,7 @@ function home(lang: Lang): string {
 <div>
 <div class="kicker">${vi ? 'Tuyên ngôn MeetLore' : 'The MeetLore manifesto'}</div>
 <h1>${vi ? 'Đi để hiểu một nơi, qua chính người sống ở đó' : 'Travel to understand a place, through the people who live there'}</h1>
-<p class="lead">${vi ? 'MeetLore kết nối du khách với người bản địa tại các TriGiao Hub: gặp ở nơi an toàn, trao nhau điều mình biết. Chỉ là hai người, một chỗ ngồi và một câu chuyện.' : 'MeetLore connects travellers with locals at TriGiao Hubs: meet somewhere safe and trade what you know. Just two people, a table and a story.'}</p>
+<p class="lead">${vi ? 'MeetLore kết nối du khách với người bản địa tại các TriGiao Hub: gặp ở nơi an toàn, trao nhau điều mình biết. Mỗi cuộc gặp là một lần trao đổi tri thức: ngôn ngữ, nghề, văn hoá và đời sống của nơi bạn đến.' : 'MeetLore connects travellers with locals at TriGiao Hubs: meet somewhere safe and trade what you know. Every meeting is an exchange of knowledge: the language, crafts, culture and everyday life of the place you visit.'}</p>
 <div class="actions"><a class="btn primary" href="${href(lang, 'signup')}">${vi ? 'Đăng ký tài khoản' : 'Create an account'}</a><a class="btn ghost" href="${href(lang, 'hubs')}">${vi ? 'Xem các Hub' : 'See the Hubs'}</a></div>
 <p class="note">${vi ? 'Đang thử nghiệm ở Hà Nội và Sa Pa · Miễn phí · Từ 18 tuổi · 11 ngôn ngữ' : 'Piloting in Hanoi and Sa Pa · Free · 18+ · 11 languages'}</p>
 </div>
@@ -552,6 +553,8 @@ export function buildSite(out: string, opts: { mediaBase?: string | null } = {})
   cpSync(join(root, 'assets', 'logo', 'logo-1-an-giao.svg'), join(out, 'assets', 'mark.svg'));
   cpSync(join(root, 'assets', 'favicon.png'), join(out, 'assets', 'favicon.png'));
   for (const [src, dst] of [['site/icon-180.png', 'icon-180.png'], ['site/og.png', 'og.png']]) if (existsSync(join(root, 'assets', src))) cpSync(join(root, 'assets', src), join(out, 'assets', dst));
+  // Phông Lora tự lưu (có bộ chữ tiếng Việt, giấy phép SIL OFL), không tải từ Google Fonts.
+  cpSync(join(root, 'assets', 'site', 'fonts'), join(out, 'assets', 'fonts'), { recursive: true });
   files.push('assets/');
   return files;
 }
