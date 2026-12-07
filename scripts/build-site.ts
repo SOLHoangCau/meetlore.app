@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { LEGAL, LEGAL_DRAFT, type LegalDoc } from '../src/data/legal.ts';
 import { HUBS, TOPICS, type HubSeed } from '../src/data/catalog.ts';
 import { FIGURES, UNDATED, FIELDS, type Figure } from '../src/data/figures.ts';
+import { loadNews, md, type NewsPost } from './news.ts';
 
 export type Lang = 'vi' | 'en';
 const APP = 'https://app.meetlore.app';
@@ -18,17 +19,17 @@ export const STORES = {
   android: { live: false, url: 'https://play.google.com/store/apps/details?id=app.meetlore' },
 };
 export const DOCS: LegalDoc[] = ['terms', 'privacy', 'community', 'safety', 'points', 'content', 'delete-account', 'hub-rules'];
-type Page = 'home' | 'hubs' | 'book' | 'data' | 'contact' | 'signup' | 'partners' | LegalDoc;
+type Page = 'home' | 'hubs' | 'book' | 'news' | 'data' | 'contact' | 'signup' | 'partners' | LegalDoc;
 
 const L = {
   vi: {
-    hubs: 'TriGiao Hub', book: 'Sổ TriGiao', data: 'Dữ liệu an toàn', contact: 'Liên hệ', signup: 'Đăng ký', partners: 'Đối tác', signIn: 'Đăng nhập', webApp: 'Dùng trên web',
+    hubs: 'TriGiao Hub', book: 'Sổ TriGiao', news: 'Tin tức', data: 'Dữ liệu an toàn', contact: 'Liên hệ', signup: 'Đăng ký', partners: 'Đối tác', signIn: 'Đăng nhập', webApp: 'Dùng trên web',
     other: 'EN', otherName: 'English', policies: 'Chính sách', product: 'MeetLore', getApp: 'Tải app', soon: 'sắp có', follow: 'Theo dõi MeetLore',
     publisherLabel: 'Đơn vị phát hành', operator: 'Vận hành bởi Công ty Cổ phần Dịch vụ Trực tuyến Mosa (MST 0107945928, Số 28C phố Vạn Bảo, phường Ngọc Hà, Hà Nội), phối hợp với SantaClaus Vietnam Foundation.',
     skip: 'Bỏ qua, đến nội dung chính', menu: 'Menu chính', footNav: 'Liên kết cuối trang',
   },
   en: {
-    hubs: 'TriGiao Hubs', book: 'TriGiao Book', data: 'Data & safety', contact: 'Contact', signup: 'Sign up', partners: 'Partners', signIn: 'Sign in', webApp: 'Use on the web',
+    hubs: 'TriGiao Hubs', book: 'TriGiao Book', news: 'News', data: 'Data & safety', contact: 'Contact', signup: 'Sign up', partners: 'Partners', signIn: 'Sign in', webApp: 'Use on the web',
     other: 'VI', otherName: 'Tiếng Việt', policies: 'Policies', product: 'MeetLore', getApp: 'Get the app', soon: 'coming soon', follow: 'Follow MeetLore',
     publisherLabel: 'Publisher', operator: 'Operated by Mosa Online Service Joint Stock Company (tax code 0107945928, 28C Van Bao Street, Ngoc Ha Ward, Hanoi) in cooperation with SantaClaus Vietnam Foundation.',
     skip: 'Skip to main content', menu: 'Main menu', footNav: 'Footer links',
@@ -59,7 +60,7 @@ export function bodyToHtml(body: string): string {
   return out.join('\n');
 }
 
-const SLUG: Record<Page, string> = { home: '', hubs: 'hubs', book: 'book', data: 'data-safety', contact: 'contact', signup: 'sign-up', partners: 'partners', terms: 'terms', privacy: 'privacy', community: 'community', safety: 'safety', points: 'points', content: 'content', 'delete-account': 'delete-account', 'hub-rules': 'hub-rules' };
+const SLUG: Record<Page, string> = { home: '', hubs: 'hubs', book: 'book', news: 'news', data: 'data-safety', contact: 'contact', signup: 'sign-up', partners: 'partners', terms: 'terms', privacy: 'privacy', community: 'community', safety: 'safety', points: 'points', content: 'content', 'delete-account': 'delete-account', 'hub-rules': 'hub-rules' };
 export const href = (lang: Lang, p: Page) => { const s = SLUG[p]; return lang === 'vi' ? `/${s}` : `/en/${s}`; };
 
 const CSS = `
@@ -117,6 +118,8 @@ ul.ticks li::before{content:"";position:absolute;left:0;top:7px;width:16px;heigh
 @media (max-width:760px){.figure{grid-template-columns:1fr}}
 .figure.noimg{grid-template-columns:1fr}
 .figure .years{color:var(--muted);margin-bottom:10px}.figure q{font-family:Lora,Georgia,serif;font-style:italic;display:block;margin:12px 0 4px}
+.newslist{display:grid;gap:16px;max-width:820px}.newslist a.card{display:block;text-decoration:none;color:var(--ink)}.newslist a.card:hover{border-color:var(--indigo)}.newslist .date{font-size:14px;color:var(--muted)}
+.post{max-width:760px}.post h2{font-size:24px;margin:28px 0 10px}.post blockquote{border-left:4px solid var(--tur);margin:16px 0;padding:4px 16px;color:var(--muted)}.post img{max-width:100%}
 .doc{max-width:760px}.doc main{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 24px}
 .doc h2{font-size:20px;margin:28px 0 8px}.doc ul,.doc ol{padding-left:22px}.doc li{margin-bottom:6px}
 blockquote{margin:12px 0;padding:4px 0 4px 14px;border-left:3px solid var(--son)}
@@ -164,10 +167,11 @@ const SOCIAL = [
   { name: 'YouTube', url: 'https://www.youtube.com/channel/UCgh7hNhIWCRtDf0c2LcRWtA' },
 ] as const;
 
-function layout(lang: Lang, page: Page, title: string, description: string, content: string, wide = true): string {
+function layout(lang: Lang, page: Page, title: string, description: string, content: string, wide = true, self?: Partial<Record<Lang, string>>): string {
   const t = L[lang]; const other: Lang = lang === 'vi' ? 'en' : 'vi';
+  const at = (l: Lang) => self ? (self[l] ?? href(l, page)) : href(l, page);   // bài tin tức: đường dẫn riêng của bài
   const cur = (p: Page) => (p === page ? ' aria-current="page"' : '');
-  const main: Page[] = ['hubs', 'book', 'data', 'contact'];
+  const main: Page[] = ['hubs', 'book', 'news', 'data', 'contact'];
   const lbl = (p: Page) => t[p as 'hubs'];
   const navLinks = main.map((p) => `<a href="${href(lang, p)}"${cur(p)}>${lbl(p)}</a>`).join('');
   const li = (p: Page, text = lbl(p)) => `<li><a href="${href(lang, p)}">${esc(text)}</a></li>`;
@@ -185,12 +189,12 @@ function layout(lang: Lang, page: Page, title: string, description: string, cont
 <meta property="og:title" content="${esc(full)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://meetlore.app${href(lang, page)}">
+<meta property="og:url" content="https://meetlore.app${at(lang)}">
 <meta property="og:image" content="https://meetlore.app/assets/og.png">
 <meta name="theme-color" content="#24426B">
-<link rel="canonical" href="https://meetlore.app${href(lang, page)}">
-<link rel="alternate" hreflang="vi" href="https://meetlore.app${href('vi', page)}">
-<link rel="alternate" hreflang="en" href="https://meetlore.app${href('en', page)}">
+<link rel="canonical" href="https://meetlore.app${at(lang)}">
+${!self || self.vi ? `<link rel="alternate" hreflang="vi" href="https://meetlore.app${at('vi')}">` : ''}
+${!self || self.en ? `<link rel="alternate" hreflang="en" href="https://meetlore.app${at('en')}">` : ''}
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/icon-180.png">
 <style>${CSS}</style>
@@ -200,7 +204,7 @@ function layout(lang: Lang, page: Page, title: string, description: string, cont
 <header class="top">
 <div class="wrap">
 <a class="logo" href="${href(lang, 'home')}" aria-label="MeetLore"><img src="/assets/logo.svg" alt="MeetLore" width="113" height="36"></a>
-<nav class="main" aria-label="${t.menu}">${navLinks}<a class="lang" href="${href(other, page)}" hreflang="${other}" lang="${other}" title="${t.otherName}">${t.other}</a><a class="signin" href="${APP}/auth/sign-in">${t.signIn}</a><a class="btn primary" href="${href(lang, 'signup')}"${cur('signup')}>${t.signup}</a></nav>
+<nav class="main" aria-label="${t.menu}">${navLinks}<a class="lang" href="${at(other)}" hreflang="${other}" lang="${other}" title="${t.otherName}">${t.other}</a><a class="signin" href="${APP}/auth/sign-in">${t.signIn}</a><a class="btn primary" href="${href(lang, 'signup')}"${cur('signup')}>${t.signup}</a></nav>
 </div>
 <nav class="mnav" aria-label="${t.menu}">${main.map((p) => `<a href="${href(lang, p)}"${cur(p)}>${lbl(p)}</a>`).join('')}<a href="${APP}/auth/sign-in">${t.signIn}</a></nav>
 </header>
@@ -212,11 +216,11 @@ ${content}
 <div class="fgrid">
 <div><div class="brand"><img src="/assets/mark.svg" alt="" width="36" height="36">MeetLore</div>
 <p><strong style="color:#fff">${t.publisherLabel}:</strong> ${esc(PUBLISHER)}</p><p>${t.operator}</p><p><a href="mailto:${EMAIL}">${EMAIL}</a></p><p class="social">${t.follow}: ${SOCIAL.map((x) => `<a href="${x.url}" rel="me noopener">${x.name}</a>`).join(' · ')}</p></div>
-<nav aria-label="${t.footNav}"><h4>${t.product}</h4><ul>${li('hubs')}${li('book')}${li('data')}${li('partners')}${li('contact')}</ul></nav>
+<nav aria-label="${t.footNav}"><h4>${t.product}</h4><ul>${li('hubs')}${li('book')}${li('news')}${li('data')}${li('partners')}${li('contact')}</ul></nav>
 <div><h4>${t.policies}</h4><ul>${policyOrder.map((d) => li(d, LEGAL[lang][d].title)).join('')}</ul></div>
 <div><h4>${t.getApp}</h4><ul>${li('signup')}<li><a href="${APP}">${t.webApp}</a></li>${storeItems}</ul></div>
 </div>
-<div class="base"><span>© ${new Date().getFullYear()} MeetLore. ${lang === 'vi' ? 'Dành cho người từ 18 tuổi.' : 'For people aged 18 and over.'}</span><span><a href="${href('vi', page)}" lang="vi">Tiếng Việt</a> · <a href="${href('en', page)}" lang="en">English</a></span></div>
+<div class="base"><span>© ${new Date().getFullYear()} MeetLore. ${lang === 'vi' ? 'Dành cho người từ 18 tuổi.' : 'For people aged 18 and over.'}</span><span><a href="${at('vi')}" lang="vi">Tiếng Việt</a> · <a href="${at('en')}" lang="en">English</a></span></div>
 </div>
 </footer>
 </body>
@@ -508,6 +512,20 @@ ${pageHead(L[lang].signup, vi ? 'Tạo tài khoản MeetLore' : 'Create your Mee
 </div></section>`;
 }
 
+/** Trang danh sách tin tức và từng bài. Bài chỉ có tiếng Việt thì không hiện ở bản tiếng Anh. */
+function newsList(lang: Lang, posts: NewsPost[]): string {
+  const vi = lang === 'vi'; const dmy = (d: string) => d.split('-').reverse().join('/');
+  const items = posts.filter((p) => vi || p.en);
+  return `<section class="hero" style="padding-bottom:24px"><div class="wrap"><div class="kicker">${vi ? 'Tin tức' : 'News'}</div><h1>${vi ? 'Tin tức MeetLore' : 'MeetLore news'}</h1><p class="lead">${vi ? 'Hub mới, những buổi gặp đáng nhớ và điều người ta đã trao cho nhau.' : 'New Hubs, memorable meetups and what people have shared with each other.'}</p></div></section>
+<section class="tight"><div class="wrap">${items.length ? `<div class="newslist">${items.map((p) => { const x = vi ? p.vi : p.en!; return `<a class="card" href="${href(lang, 'news')}/${p.slug}"><div class="date">${dmy(p.date)}</div><h3 style="margin:6px 0">${esc(x.title)}</h3>${x.summary ? `<p style="margin:0">${esc(x.summary)}</p>` : ''}</a>`; }).join('')}</div>`
+    : `<p class="lead">${vi ? 'Chưa có bài viết. Tin mới về các Hub ở Hà Nội, Sa Pa và những buổi TriGiao sẽ sớm có ở đây.' : 'No posts yet. News about Hubs in Hanoi and Sa Pa and TriGiao meetups is coming soon.'}</p>`}</div></section>`;
+}
+function newsPost(lang: Lang, p: NewsPost): string {
+  const vi = lang === 'vi'; const x = vi ? p.vi : p.en!; const dmy = p.date.split('-').reverse().join('/');
+  return `<section class="hero" style="padding-bottom:16px"><div class="wrap"><div class="kicker"><a href="${href(lang, 'news')}" style="color:inherit;text-decoration:none">${vi ? 'Tin tức' : 'News'}</a></div><h1>${esc(x.title)}</h1><p class="lead" style="margin:0">${dmy}</p></div></section>
+<section class="tight"><div class="wrap"><article class="post">${p.cover ? `<p><img src="${esc(p.cover)}" alt="" style="width:100%;border-radius:14px"></p>` : ''}${md(x.body)}<p style="margin-top:28px"><a href="${href(lang, 'news')}">← ${vi ? 'Tất cả tin tức' : 'All news'}</a></p></article></div></section>`;
+}
+
 const docPage = (title: string, inner: string, note?: string) => `<main style="margin:32px 0"><h1 style="font-size:clamp(28px,4.5vw,38px)">${esc(title)}</h1>${note ? `<p><span class="tag">${esc(note)}</span></p>` : ''}${inner}</main>`;
 
 // Đường dẫn của app được chuyển sang app.meetlore.app. Trên điện thoại đã cài app, /h, /k, /invite mở thẳng app trước khi tới đây.
@@ -534,12 +552,16 @@ export function buildSite(out: string, opts: { mediaBase?: string | null } = {})
   const files: string[] = []; const root = resolve(import.meta.dirname, '..');
   const put = (rel: string, body: string) => { const f = join(out, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, body); files.push(rel); };
   const media = opts.mediaBase ?? null;
+  const news = loadNews(join(root, 'content', 'news'));
   for (const lang of ['vi', 'en'] as Lang[]) {
     const vi = lang === 'vi'; const base = vi ? '' : 'en/';
     const t = L[lang];
     put(`${base}index.html`, layout(lang, 'home', vi ? 'Gặp người bản địa, trao nhau tri thức' : 'Meet locals, trade knowledge', vi ? 'MeetLore kết nối du khách với người bản địa tại các TriGiao Hub ở Hà Nội và Sa Pa: gặp ở nơi an toàn, trao nhau điều mình biết.' : 'MeetLore connects travellers with locals at TriGiao Hubs in Hanoi and Sa Pa: meet somewhere safe and trade what you know.', home(lang)));
     put(`${base}hubs/index.html`, layout(lang, 'hubs', t.hubs, vi ? 'Các TriGiao Hub đang thử nghiệm ở Hà Nội và Sa Pa.' : 'TriGiao Hubs in the Hanoi and Sa Pa pilot.', hubs(lang)));
     put(`${base}book/index.html`, layout(lang, 'book', t.book, vi ? 'Sổ TriGiao, Giờ tri thức, quỹ cộng đồng và nhân vật hôm nay.' : 'The TriGiao Book, Knowledge Hours, community funds and a figure for today.', book(lang, media)));
+    put(`${base}news/index.html`, layout(lang, 'news', t.news, vi ? 'Tin tức MeetLore: Hub mới, những buổi gặp và điều người ta trao cho nhau.' : 'MeetLore news: new Hubs, meetups and what people share.', newsList(lang, news)));
+    for (const p of news) { const x = vi ? p.vi : p.en; if (!x) continue;
+      put(`${base}news/${p.slug}/index.html`, layout(lang, 'news', x.title, x.summary || x.title, newsPost(lang, p), true, { vi: `/news/${p.slug}`, en: p.en ? `/en/news/${p.slug}` : undefined })); }
     put(`${base}data-safety/index.html`, layout(lang, 'data', t.data, vi ? 'MeetLore thu gì, ai xử lý, giữ bao lâu và cách bạn xem, sửa, xóa dữ liệu.' : 'What MeetLore collects, who processes it, how long it is kept, and how to view, correct or delete it.', dataSafety(lang)));
     put(`${base}contact/index.html`, layout(lang, 'contact', t.contact, vi ? 'Liên hệ MeetLore và thông tin đơn vị phát hành.' : 'Contact MeetLore and publisher details.', contact(lang)));
     put(`${base}sign-up/index.html`, layout(lang, 'signup', t.signup, vi ? 'Tạo tài khoản MeetLore trên web, iPhone hoặc Android.' : 'Create a MeetLore account on the web, iPhone or Android.', signUp(lang)));
@@ -549,8 +571,9 @@ export function buildSite(out: string, opts: { mediaBase?: string | null } = {})
   put('_redirects', REDIRECTS);
   put('404.html', layout('vi', 'home', 'Không tìm thấy trang', 'Không tìm thấy trang', `<section class="hero"><div class="wrap"><h1>Không tìm thấy trang · Page not found</h1><p class="lead">Trang này không có hoặc đã chuyển chỗ.</p><div class="actions"><a class="btn primary" href="/">Trang chủ</a><a class="btn ghost" href="/en/">Home (English)</a></div></div></section>`));
   put('robots.txt', 'User-agent: *\nAllow: /\nSitemap: https://meetlore.app/sitemap.xml\n');
-  const pages: Page[] = ['home', 'hubs', 'book', 'data', 'contact', 'signup', 'partners', ...DOCS];
-  put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.flatMap((p) => (['vi', 'en'] as Lang[]).map((l) => `<url><loc>https://meetlore.app${href(l, p)}</loc></url>`)).join('\n')}\n</urlset>\n`);
+  const pages: Page[] = ['home', 'hubs', 'book', 'news', 'data', 'contact', 'signup', 'partners', ...DOCS];
+  const postUrls = news.flatMap((p) => [`/news/${p.slug}`, ...(p.en ? [`/en/news/${p.slug}`] : [])]);
+  put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...pages.flatMap((p) => (['vi', 'en'] as Lang[]).map((l) => href(l, p))), ...postUrls].map((u) => `<url><loc>https://meetlore.app${u}</loc></url>`).join('\n')}\n</urlset>\n`);
   // Tệp xác minh liên kết app phải nằm ở meetlore.app.
   cpSync(join(root, 'public', '.well-known'), join(out, '.well-known'), { recursive: true }); files.push('.well-known/');
   cpSync(join(root, 'public', '_headers'), join(out, '_headers')); files.push('_headers');
