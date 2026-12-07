@@ -23,13 +23,13 @@ type Page = 'home' | 'hubs' | 'book' | 'data' | 'contact' | 'signup' | 'partners
 const L = {
   vi: {
     hubs: 'TriGiao Hub', book: 'Sổ TriGiao', data: 'Dữ liệu an toàn', contact: 'Liên hệ', signup: 'Đăng ký', partners: 'Đối tác', signIn: 'Đăng nhập', webApp: 'Dùng trên web',
-    other: 'EN', otherName: 'English', policies: 'Chính sách', product: 'MeetLore', getApp: 'Tải app', soon: 'sắp có',
+    other: 'EN', otherName: 'English', policies: 'Chính sách', product: 'MeetLore', getApp: 'Tải app', soon: 'sắp có', follow: 'Theo dõi MeetLore',
     publisherLabel: 'Đơn vị phát hành', operator: 'Vận hành bởi Công ty Cổ phần Dịch vụ Trực tuyến Mosa (MST 0107945928, Số 28C phố Vạn Bảo, phường Ngọc Hà, Hà Nội), phối hợp với SantaClaus Vietnam Foundation.',
     skip: 'Bỏ qua, đến nội dung chính', menu: 'Menu chính', footNav: 'Liên kết cuối trang',
   },
   en: {
     hubs: 'TriGiao Hubs', book: 'TriGiao Book', data: 'Data & safety', contact: 'Contact', signup: 'Sign up', partners: 'Partners', signIn: 'Sign in', webApp: 'Use on the web',
-    other: 'VI', otherName: 'Tiếng Việt', policies: 'Policies', product: 'MeetLore', getApp: 'Get the app', soon: 'coming soon',
+    other: 'VI', otherName: 'Tiếng Việt', policies: 'Policies', product: 'MeetLore', getApp: 'Get the app', soon: 'coming soon', follow: 'Follow MeetLore',
     publisherLabel: 'Publisher', operator: 'Operated by Mosa Online Service Joint Stock Company (tax code 0107945928, 28C Van Bao Street, Ngoc Ha Ward, Hanoi) in cooperation with SantaClaus Vietnam Foundation.',
     skip: 'Skip to main content', menu: 'Main menu', footNav: 'Footer links',
   },
@@ -158,6 +158,12 @@ function storeLinks(lang: Lang, cls = 'store'): string {
   }).join('');
 }
 
+// Kênh mạng xã hội chính thức (thêm 07/12/2026).
+const SOCIAL = [
+  { name: 'Facebook', url: 'https://www.facebook.com/meetloreapp' },
+  { name: 'YouTube', url: 'https://www.youtube.com/channel/UCgh7hNhIWCRtDf0c2LcRWtA' },
+] as const;
+
 function layout(lang: Lang, page: Page, title: string, description: string, content: string, wide = true): string {
   const t = L[lang]; const other: Lang = lang === 'vi' ? 'en' : 'vi';
   const cur = (p: Page) => (p === page ? ' aria-current="page"' : '');
@@ -205,7 +211,7 @@ ${content}
 <div class="wrap">
 <div class="fgrid">
 <div><div class="brand"><img src="/assets/mark.svg" alt="" width="36" height="36">MeetLore</div>
-<p><strong style="color:#fff">${t.publisherLabel}:</strong> ${esc(PUBLISHER)}</p><p>${t.operator}</p><p><a href="mailto:${EMAIL}">${EMAIL}</a></p></div>
+<p><strong style="color:#fff">${t.publisherLabel}:</strong> ${esc(PUBLISHER)}</p><p>${t.operator}</p><p><a href="mailto:${EMAIL}">${EMAIL}</a></p><p class="social">${t.follow}: ${SOCIAL.map((x) => `<a href="${x.url}" rel="me noopener">${x.name}</a>`).join(' · ')}</p></div>
 <nav aria-label="${t.footNav}"><h4>${t.product}</h4><ul>${li('hubs')}${li('book')}${li('data')}${li('partners')}${li('contact')}</ul></nav>
 <div><h4>${t.policies}</h4><ul>${policyOrder.map((d) => li(d, LEGAL[lang][d].title)).join('')}</ul></div>
 <div><h4>${t.getApp}</h4><ul>${li('signup')}<li><a href="${APP}">${t.webApp}</a></li>${storeItems}</ul></div>
