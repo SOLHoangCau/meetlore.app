@@ -584,6 +584,8 @@ export function buildSite(out: string, opts: { mediaBase?: string | null } = {})
   for (const [src, dst] of [['site/icon-180.png', 'icon-180.png'], ['site/og.png', 'og.png']]) if (existsSync(join(root, 'assets', src))) cpSync(join(root, 'assets', src), join(out, 'assets', dst));
   // Phông Lora tự lưu (có bộ chữ tiếng Việt, giấy phép SIL OFL), không tải từ Google Fonts.
   cpSync(join(root, 'assets', 'site', 'fonts'), join(out, 'assets', 'fonts'), { recursive: true });
+  // Ảnh của bài tin tức (SUM ghi vào content/news/img/) → meetlore.app/news/img/…
+  if (existsSync(join(root, 'content', 'news', 'img'))) { cpSync(join(root, 'content', 'news', 'img'), join(out, 'news', 'img'), { recursive: true }); files.push('news/img/'); }
   files.push('assets/');
   return files;
 }

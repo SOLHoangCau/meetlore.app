@@ -18,4 +18,6 @@ Nội dung tiếng Việt (## tiêu đề phụ, - danh sách, **đậm**, [liê
 English version (không bắt buộc; không có thì bài chỉ hiện ở bản tiếng Việt).
 ```
 
+Ảnh của bài để trong `content/news/img/` và ghi đường dẫn đầy đủ, ví dụ `cover: https://meetlore.app/news/img/hub-moi-o-sa-pa-1.jpg`.
+
 Tên tệp là đường dẫn bài: `hub-moi-o-sa-pa.md` → meetlore.app/news/hub-moi-o-sa-pa
