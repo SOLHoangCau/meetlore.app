@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { KnowledgeTop } from '../../src/services/ui';
 import type { ReactNode } from 'react';
 import { useApp, type Trip } from '../../src/lib/store';
 import { SessionCard } from '../../src/parts';
@@ -12,7 +13,7 @@ export default function Journey() {
   const meetup = (m: (typeof s.meetups)[number]) => <LinkRow key={m.id} label={`${t('meetTitle')} · ${name(m.hub) ?? ''}`} sub={m.when} onPress={() => r.push(`/meetups/${m.id}`)} />;
   const section = (title: string, items: ReactNode[]) => <><H2 style={{ marginBottom: 8 }}>{title}</H2>{items.length ? items : <Small style={{ marginBottom: 8 }}>{t('jNone')}</Small>}<Gap /></>;
   const open = s.meetups.filter((m) => m.status !== 'completed');
-  return <Screen title={t('jTitle')}><P muted style={{ marginBottom: 12 }}>{t('jBody')}</P><Btn label={t('jAdd')} onPress={() => r.push('/journey/new')} /><Gap />
+  return <Screen title={t('jTitle')} top={<KnowledgeTop />}><P muted style={{ marginBottom: 12 }}>{t('jBody')}</P><Btn label={t('jAdd')} onPress={() => r.push('/journey/new')} /><Gap />
     {section(t('jNow'), [...s.profile.trips.filter((x) => x.from <= today && x.to >= today).map(trip), ...mine.filter((x) => x.status === 'scheduled' && day(x.when) === today).map((x) => <SessionCard key={x.id} x={x} />), ...open.filter((m) => day(m.when) === today).map(meetup)])}
     {section(t('jUpcoming'), [...s.profile.trips.filter((x) => x.from > today).sort((a, b) => a.from.localeCompare(b.from)).map(trip), ...mine.filter((x) => x.status === 'scheduled' && day(x.when) > today).map((x) => <SessionCard key={x.id} x={x} />), ...open.filter((m) => day(m.when) > today).map(meetup)])}
     {section(t('jHome'), s.profile.localHubs.map((h) => <LinkRow key={h} label={name(h) ?? h} onPress={() => r.push(`/h/${h}`)} />))}
