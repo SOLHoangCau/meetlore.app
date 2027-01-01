@@ -23,6 +23,21 @@ Deno.serve(async (req) => {
     if (!r?.ok) report.errors.push(`ai_retry:${v.id}`);
   }
 
+  // Gian hàng kẹt ở bước AI quá 15 phút: gọi lại hàm sơ duyệt gian hàng.
+  const { data: stuckShops } = await db.from('providers').select('id').eq('status', 'ai_review').lt('submitted_at', new Date(Date.now() - 15 * 60000).toISOString()).limit(20);
+  for (const v of stuckShops ?? []) {
+    const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/verify-provider-ai`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-webhook-secret': Deno.env.get('WEBHOOK_SECRET') ?? '', authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` }, body: JSON.stringify({ record: { id: v.id } }) }).catch(() => null);
+    if (!r?.ok) report.errors.push(`shop_ai_retry:${v.id}`);
+  }
+  await db.rpc('expire_service_holds').then(() => {}, () => report.errors.push('expire_holds'));
+  // Ngày 1 hằng tháng: lập bảng đối soát tháng trước (giờ Việt Nam). Chỉ chạy lúc 1 giờ sáng để không xoá kết quả đối tác đã tự đối soát.
+  const vn = new Date(Date.now() + 7 * 3600000);
+  if (vn.getUTCDate() === 1 && vn.getUTCHours() === 1) {
+    const prev = new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
+    const { error } = await db.rpc('build_service_settlements', { p_month: prev });
+    if (error) report.errors.push('settlements');
+  }
+
   const { data: due } = await db.rpc('accounts_due_for_purge');
   for (const id of (due ?? []) as string[]) {
     const prep = await db.rpc('prepare_account_purge', { p_user: id });

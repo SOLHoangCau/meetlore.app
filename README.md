@@ -31,7 +31,7 @@ Hướng dẫn vận hành đầy đủ: `docs/VAN-HANH-THU-NGHIEM.md`. Tóm t�
 
 1. Dự án Supabase đặt tại **Tokyo (ap-northeast-1)**; văn bản pháp lý đã ghi đúng nơi này. Chạy lần lượt `supabase/migrations/*.sql` (đến `0014_save_profile.sql`), rồi `supabase/seed.sql`, `supabase/storage.sql`, `supabase/storage-media.sql`, `supabase/storage-avatars.sql`.
 2. Bật xác nhận email, cấu hình SMTP riêng. Ba mẫu email phải hiển thị mã `{{ .Token }}`: **Confirm signup** (đăng ký), **Magic Link** (mã khi đăng nhập trên thiết bị mới) và **Reset Password** (đặt lại mật khẩu). Authentication → URL Configuration: Site URL `https://meetlore.app`.
-3. Triển khai `supabase/functions/*`. Đặt bí mật `WEBHOOK_SECRET`. Đặt lịch (Supabase Cron): `send-push` mỗi phút, `maintenance` mỗi giờ, đều gửi header `x-webhook-secret`.
+3. Triển khai `supabase/functions/*`. Phần Dịch vụ đối tác: xem `docs/DICH-VU.md` (migration 0015, bucket, 2 webhook). Đặt bí mật `WEBHOOK_SECRET`. Đặt lịch (Supabase Cron): `send-push` mỗi phút, `maintenance` mỗi giờ, đều gửi header `x-webhook-secret`.
 4. Đăng ký 3 tài khoản quản trị trong app, rồi chạy `bootstrap_admin(...)` trong SQL Editor (xem hướng dẫn vận hành).
 5. Tạo `.env` từ `.env.example`, điền URL và anon key. Khi có hai biến này, app tự rời chế độ demo. Bản đồ Goong: thêm `EXPO_PUBLIC_GOONG_MAPTILES_KEY` (Maptiles key, không phải API key) vào biến môi trường EAS và Cloudflare Pages; thiếu biến này app dùng sơ đồ vẽ tay.
 6. Admin 1 tạo mã mời ở **Tôi → Khu quản trị → Mã mời**, cập nhật tọa độ, giờ Hub và đánh dấu văn bản đồng ý của từng cơ sở.

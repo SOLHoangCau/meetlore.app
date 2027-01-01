@@ -26,7 +26,7 @@ export const H2 = ({ children, style }: any) => <Text accessibilityRole="header"
 export const P = ({ children, style, muted }: any) => <Text style={[s.p, muted && { color: c.muted }, style]}>{children}</Text>;
 export const Small = ({ children, style }: any) => <Text style={[s.small, style]}>{children}</Text>;
 
-export function Screen({ title, back, children, footer, wide, noPad }: { title?: string; back?: boolean; children: ReactNode; footer?: ReactNode; wide?: boolean; noPad?: boolean }) {
+export function Screen({ title, back, children, footer, wide, noPad, top }: { title?: string; back?: boolean; children: ReactNode; footer?: ReactNode; wide?: boolean; noPad?: boolean; top?: ReactNode }) {
   const router = useRouter(); const insets = useSafeAreaInsets(); const { t, s: state, a } = useApp();
   const known: Record<string, Parameters<typeof t>[0]> = { budget_exhausted: 'rwOut', insufficient_points: 'rwLow', verification_required: 'vLocked', budget_above_cap: 'pdOver' };
   return (
@@ -34,6 +34,7 @@ export function Screen({ title, back, children, footer, wide, noPad }: { title?:
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 8, paddingBottom: (footer ? 24 : insets.bottom + 32), alignItems: 'center' }}>
         <View style={[s.col, wide && { maxWidth: 960 }, !noPad && { paddingHorizontal: space.l }]}>
           {back && <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/hubs')} style={s.back}><Icon name="back" /><Text style={s.backText}>{t('back')}</Text></Pressable>}
+          {top}
           {title && <H1 style={{ marginBottom: space.m }}>{title}</H1>}
           {!!state.lastError && <Banner tone="son" title={known[state.lastError] ? t(known[state.lastError]) : t('errGeneric', { x: state.lastError })}><Btn kind="ghost" label={t('errClose')} onPress={a.clearError} /></Banner>}
           {children}

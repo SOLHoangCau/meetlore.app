@@ -9,6 +9,7 @@ import '../src/lib/nearby';
 import { StoreProvider, useApp } from '../src/lib/store';
 import { SponsorGate } from '../src/components/SponsorGate';
 import { AppGuard } from '../src/components/AppGuard';
+import { NotificationRouter } from '../src/services/NotificationRouter';
 import { c } from '../src/theme';
 
 // Trình duyệt trên điện thoại: 100% chiều cao tính cả phần nằm dưới thanh công cụ của trình duyệt, nên nút cuối trang bị che.
@@ -22,7 +23,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getEle
 function Gate() {
   const { ready } = useApp();
   if (!ready) return <View style={{ flex: 1, backgroundColor: c.paper }} />;
-  return <View style={{ flex: 1 }}><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper } }} /><SponsorGate /><AppGuard /></View>;
+  return <View style={{ flex: 1 }}><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper } }} /><SponsorGate /><AppGuard /><NotificationRouter /></View>;
 }
 export default function Root() {
   const [loaded] = useFonts({ BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro_600SemiBold, Lora_600SemiBold, Lora_700Bold });
