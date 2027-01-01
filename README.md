@@ -64,3 +64,15 @@ Cả hai dùng biến môi trường nhóm **production** trên EAS. Android ra 
 ## Không đưa vào mã nguồn
 
 Khóa service role, khóa AI, keystore, ảnh giấy tờ và mọi tệp `.env`.
+
+## Cập nhật app qua mạng (EAS Update)
+
+Từ bản build có `expo-updates`, sửa đổi chỉ nằm trong code JavaScript (giao diện, lỗi hiển thị, chữ) không cần build lại:
+
+```
+eas update --channel production --environment production --message "Mô tả ngắn"
+```
+
+- Luôn kèm `--environment production`, nếu không bản cập nhật thiếu biến `EXPO_PUBLIC_…` và app sẽ về chế độ demo.
+- Điện thoại nhận bản mới khi mở app, áp dụng ở lần mở kế tiếp.
+- `runtimeVersion` dùng chính sách `fingerprint`: khi thêm thư viện gốc, đổi quyền, biểu tượng hay `app.json`, bản cập nhật không tới được bản build cũ. Lúc đó phải `eas build` lại.
