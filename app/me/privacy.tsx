@@ -2,7 +2,8 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { authenticate, loadLock, lockAvailable, lockSupportedPlatform, onLockChange, setLock } from '../../src/lib/lock';
-import { disableHubAlerts } from '../../src/lib/nearby';
+import { disableHubAlerts, enableHubAlerts, setDailyAlertLimit } from '../../src/lib/nearby';
+import { st } from '../../src/services/text';
 import { useApp } from '../../src/lib/store';
 import { Banner, Btn, Check, Field, Gap, H2, LinkRow, P, Screen, Small } from '../../src/ui';
 
@@ -24,12 +25,28 @@ function LockOption() {
   };
   return <><Check label={t('lockOpt')} on={on} onPress={toggle} /><Small style={{ marginTop: -6, marginBottom: 10 }}>{msg || t('lockOptB')}</Small></>;
 }
+/** Bật/tắt báo khi đến gần Hub. Trước đây nút chỉ tắt được; bật chỉ có ở bước cuối của phần giới thiệu. */
+function HubAlertOption() {
+  const { t, s, a, hubs } = useApp(); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+  const toggle = async () => {
+    setMsg('');
+    if (s.alertsOn) { await disableHubAlerts(); a.patch({ alertsOn: false }); return; }
+    setBusy(true); let ok = false;
+    try {
+      await setDailyAlertLimit(s.maxAlerts);
+      ok = await enableHubAlerts(hubs.filter((x) => x.status !== 'preparing').map((x) => ({ id: x.slug, name: x[s.locale].name, lat: x.lat, lng: x.lng, radius: x.radius })));
+    } catch { ok = false; }
+    setBusy(false); a.patch({ alertsOn: ok });
+    if (!ok && Platform.OS !== 'web') setMsg(st(s.locale, 'hubAlertNeedAlways'));
+  };
+  return <><Check label={busy ? `${t('allowNotify')}…` : t('allowNotify')} on={s.alertsOn} onPress={busy ? () => {} : toggle} />{!!msg && <Small style={{ marginTop: -6, marginBottom: 10 }}>{msg}</Small>}</>;
+}
 export default function Privacy() {
   const { t, s, a } = useApp(); const r = useRouter();
   return <Screen back title={t('privacy')}>
     <Check label={t('pause')} on={s.hidden} onPress={() => a.setHidden(!s.hidden)} />
     {s.flags.message_translation && <Check label={t('allowTranslate')} on={s.allowTranslate} onPress={() => a.patch({ allowTranslate: !s.allowTranslate })} />}
-    <Check label={t('allowNotify')} on={s.alertsOn} onPress={() => { if (s.alertsOn) disableHubAlerts(); a.patch({ alertsOn: false }); }} />
+    <HubAlertOption />
     {Platform.OS !== 'web' && <Check label={t('pushOpt')} on={s.pushOn} onPress={() => a.enablePush(!s.pushOn)} />}
     {lockSupportedPlatform && !!s.email && <LockOption />}
     <Gap />{(['privacy', 'terms', 'safety', 'community', 'points', 'content', 'delete-account'] as const).map((x) => <LinkRow key={x} label={t(`doc_${x.replace('-', '_')}` as any)} onPress={() => r.push(`/legal/${x}`)} />)}

@@ -1,7 +1,7 @@
 // Khám phá: bản đồ đối tác, nốt màu theo ngành, ô tìm kiếm, lọc ngành, chuyển sang danh sách.
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { explore, type ShopCard } from '../../../src/services/api';
 import { ServiceMap } from '../../../src/services/ServiceMap';
 import { errText, useST } from '../../../src/services/text';
@@ -10,7 +10,7 @@ import { c, f, space } from '../../../src/theme';
 import { Banner, Btn, Gap, P, Small } from '../../../src/ui';
 
 export default function Explore() {
-  const r = useRouter(); const { tt, locale } = useST(); const cfg = useServiceConfig();
+  const r = useRouter(); const { tt, locale } = useST(); const cfg = useServiceConfig(); const { height: winH } = useWindowDimensions();
   const [q, setQ] = useState(''); const [sector, setSector] = useState<string | null>(null); const [list, setList] = useState<ShopCard[]>([]);
   const [view, setView] = useState<'map' | 'list'>('map'); const [picked, setPicked] = useState<string | null>(null); const [err, setErr] = useState('');
   useEffect(() => {
@@ -33,13 +33,14 @@ export default function Explore() {
     <View><SectorChips value={sector} onChange={(v) => { setSector(v); setPicked(null); }} /></View>
     {!!err && <View style={{ paddingHorizontal: space.l }}><Small style={{ color: c.son }}>{err}</Small></View>}
     <View style={{ flex: 1, marginTop: 8 }}>
-      {view === 'map' && pins.length > 0 ? <View style={{ flex: 1 }}>
-        <ServiceMap pins={pins} onPick={setPicked} />
+      {view === 'map' ? <View style={{ flex: 1, minHeight: Math.max(320, winH - 330) }}>
+        <ServiceMap pins={pins} onPick={setPicked} height={Math.max(320, winH - 330)} />
+        {!list.length && <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, backgroundColor: c.surface, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: c.line }}><Small>{tt('noResults')}</Small></View>}
         <Pressable accessibilityRole="button" onPress={() => setView('list')} style={{ position: 'absolute', right: 14, top: 14, minHeight: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: c.surface, justifyContent: 'center', borderWidth: 1, borderColor: c.line }}>
           <Text style={{ fontFamily: f.bold, fontSize: 13, color: c.ink }}>{tt('list')}</Text></Pressable>
         {sel && <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12 }}><ShopRow x={sel} onPress={() => r.push(`/dich-vu/gian-hang/${sel.id}`)} /></View>}
       </View> : <ScrollView contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: 24 }}>
-        {pins.length > 0 && <Pressable accessibilityRole="button" onPress={() => setView('map')} style={{ alignSelf: 'flex-end', minHeight: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: c.surface, justifyContent: 'center', borderWidth: 1, borderColor: c.line, marginBottom: 8 }}>
+        {<Pressable accessibilityRole="button" onPress={() => setView('map')} style={{ alignSelf: 'flex-end', minHeight: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: c.surface, justifyContent: 'center', borderWidth: 1, borderColor: c.line, marginBottom: 8 }}>
           <Text style={{ fontFamily: f.bold, fontSize: 13, color: c.ink }}>{tt('mapView')}</Text></Pressable>}
         {list.map((x) => <ShopRow key={x.id} x={x} onPress={() => r.push(`/dich-vu/gian-hang/${x.id}`)} />)}
         {!list.length && <><Gap h={24} /><P muted style={{ textAlign: 'center' }}>{tt('noResults')}</P></>}
