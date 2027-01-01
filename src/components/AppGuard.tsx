@@ -26,19 +26,26 @@ export function AppGuard() {
     if (ok) { await markAuthenticated(); setLocked(false); }
   }, [t]);
 
+  // checkAge đổi mỗi lần store cập nhật (đồng bộ 20 giây/lần), nên giữ bản mới nhất trong ref
+  // để hiệu ứng "mở app lần đầu" chỉ chạy một lần cho mỗi lần đăng nhập, không khoá lại liên tục.
+  const checkRef = useRef(checkAge); checkRef.current = checkAge; const started = useRef(false);
   // Mở app lần đầu: kiểm tra hạn phiên, rồi khóa nếu người dùng đã bật.
-  useEffect(() => { if (!signedIn) return; (async () => { if (await checkAge()) return; if (await loadLock()) setLocked(true); })(); }, [signedIn, checkAge]);
+  useEffect(() => {
+    if (!signedIn) { started.current = false; return; }
+    if (started.current) return; started.current = true;
+    (async () => { if (await checkRef.current()) return; if (await loadLock()) setLocked(true); })();
+  }, [signedIn]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', async (st) => {
       if (st === 'background') { bgAt.current = Date.now(); return; }
       if (st !== 'active' || !signedIn) return;
-      if (await checkAge()) return;
+      if (await checkRef.current()) return;
       if (lockSupportedPlatform && shouldRelock(lockEnabled(), bgAt.current, Date.now())) setLocked(true);
       bgAt.current = null;
     });
     return () => sub.remove();
-  }, [signedIn, checkAge]);
+  }, [signedIn]);
 
   useEffect(() => { if (locked) unlock(); }, [locked, unlock]);
   if (!locked || !signedIn) return null;
