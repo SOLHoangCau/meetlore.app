@@ -58,7 +58,7 @@ Không có AI sơ duyệt, nên mọi hồ sơ mặc định chờ 48 giờ. Ng�
 - [ ] Văn bản đồng ý của 5 cơ sở làm Hub, đánh dấu trong Khu quản trị → Hub
 - [ ] Tọa độ và giờ Hub đã cập nhật tại chỗ
 - [ ] Luật sư duyệt bộ văn bản; cập nhật `src/data/legal.ts` và bỏ nhãn dự thảo
-- [ ] Google Play: tờ khai vị trí nền kèm video, phần An toàn dữ liệu
+- [ ] Google Play: phần An toàn dữ liệu (app không còn dùng vị trí nền từ 01/2027, không cần tờ khai vị trí nền)
 - [ ] Tài khoản demo cho người duyệt cửa hàng
 - [ ] Thử thông báo gần Hub trên iPhone và Android tại chỗ
 

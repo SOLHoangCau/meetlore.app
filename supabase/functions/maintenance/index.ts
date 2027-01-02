@@ -30,6 +30,11 @@ Deno.serve(async (req) => {
     if (!r?.ok) report.errors.push(`shop_ai_retry:${v.id}`);
   }
   await db.rpc('expire_service_holds').then(() => {}, () => report.errors.push('expire_holds'));
+  // 8 giờ sáng giờ Việt Nam: thông báo theo hành trình (ai đang ở một Hub trong trip_plans hôm nay).
+  if (new Date(Date.now() + 7 * 3600000).getUTCHours() === 8) {
+    const { error } = await db.rpc('enqueue_journey_alerts');
+    if (error) report.errors.push('journey_alerts');
+  }
   // Ngày 1 hằng tháng: lập bảng đối soát tháng trước (giờ Việt Nam). Chỉ chạy lúc 1 giờ sáng để không xoá kết quả đối tác đã tự đối soát.
   const vn = new Date(Date.now() + 7 * 3600000);
   if (vn.getUTCDate() === 1 && vn.getUTCHours() === 1) {

@@ -573,6 +573,31 @@ select t.ok((select count(*) from service_settlements)=0 and (select count(*) fr
 reset role; call t.as_user(15);
 select t.ok(jsonb_array_length(service_feedback_queue())>=2,'kế toán thấy phản hồi');
 reset role; update platform_flags set enabled=false where key='services_enabled';
+
+-- ===== Thông báo theo hành trình và quét QR tại Hub =====
+reset role;
+insert into hub_members(hub_id, user_id, status) values ((select id from h), t.u(17), 'ready') on conflict (hub_id, user_id) do update set status = 'ready';
+call t.as_user(17);
+select set_journey_alerts(true);
+select t.ok(journey_alerts_on(), 'bật thông báo theo hành trình');
+reset role; call t.as_user(16);
+select t.fails($$select set_presence((select id from h), true, 'gps')$$, 'bad_source', 'chỉ nhận nguồn manual hoặc qr');
+select set_presence((select id from h), true, 'qr');
+reset role;
+select t.ok((select count(*) from notification_outbox where user_id = t.u(17) and kind = 'hub_arrival') = 1, 'quét QR tại Hub báo người bản địa của Hub');
+select t.ok(exists(select 1 from hub_checkins where user_id = t.u(16) and source = 'qr'), 'ghi lượt quét QR');
+call t.as_user(16);
+select set_presence((select id from h), true, 'qr');
+reset role;
+select t.ok((select count(*) from notification_outbox where user_id = t.u(17) and kind = 'hub_arrival') = 1, 'quét lại trong 2 giờ không báo lần nữa');
+insert into trip_plans(user_id, hub_id, starts_on, ends_on) values (t.u(16), (select id from h), (now() at time zone 'Asia/Ho_Chi_Minh')::date - 1, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 1);
+set role service_role;
+select t.ok(enqueue_journey_alerts() = 0, 'chưa bật thì không nhận thông báo hành trình');
+reset role; call t.as_user(16); select set_journey_alerts(true);
+reset role; set role service_role;
+select t.ok(enqueue_journey_alerts() = 1, 'có hành trình ở Hub hôm nay thì nhận thông báo buổi sáng');
+select t.ok(enqueue_journey_alerts() = 0, 'mỗi ngày tối đa một thông báo hành trình');
+reset role;
 \pset format unaligned
 \pset tuples_only on
 select 'PASSED '||count(*)||' database checks' from t.results;

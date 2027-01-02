@@ -57,7 +57,8 @@
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_AUDIO",
-        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "web": {
@@ -96,10 +97,9 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "MeetLore dùng vị trí để báo khi bạn đến gần một Hub, kể cả khi app đóng. Vị trí được so sánh ngay trên máy và không gửi lên máy chủ.",
-          "locationWhenInUsePermission": "MeetLore dùng vị trí để hiện các Hub gần bạn.",
-          "isIosBackgroundLocationEnabled": true,
-          "isAndroidBackgroundLocationEnabled": true,
+          "locationWhenInUsePermission": "MeetLore dùng vị trí khi bạn đang mở app để hiện các Hub và đối tác gần bạn.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false
         }
       ],

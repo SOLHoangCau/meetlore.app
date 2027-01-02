@@ -13,7 +13,8 @@ const TEXT: Record<string, Record<string, [string, string]>> = {
     svc_request: ['Yêu cầu mới phù hợp gian hàng', 'Có du khách cần dịch vụ bạn cung cấp. Gửi báo giá ngay.'], svc_offer: ['Có báo giá mới', 'Đối tác đã gửi báo giá cho yêu cầu của bạn.'],
     svc_provider: ['Hồ sơ gian hàng', 'Hồ sơ gian hàng của bạn đã có kết quả.'], svc_settlement: ['Bảng đối soát đã sẵn sàng', 'Mở để đối soát và xác nhận.'],
     svc_feedback: ['Phản hồi Dịch vụ', 'Có phản hồi mới về phần Dịch vụ.'], svc_review: ['Bạn thấy dịch vụ thế nào?', 'Đánh giá giúp du khách khác chọn đúng nơi.'],
-    svc_booking_message: ['Tin nhắn đặt chỗ', 'Bạn có tin nhắn mới về một đặt chỗ.'] },
+    svc_booking_message: ['Tin nhắn đặt chỗ', 'Bạn có tin nhắn mới về một đặt chỗ.'],
+    journey: ['Hôm nay bạn ở một Hub trong hành trình', 'Mở để xem ai muốn trao đổi tại Hub hôm nay.'], hub_arrival: ['Có người vừa đến Hub của bạn', 'Một thành viên đang có mặt tại Hub. Mở để kết nối.'] },
   en: { message: ['New message', 'You have a new message on MeetLore.'], intent: ['New connection request', 'Someone would like to connect with you.'],
     verification: ['Verification', 'Your verification has a result.'], urgent_report: ['Urgent report', 'An urgent report needs attention.'],
     notice: ['Notice from MeetLore', 'You have a new account notice.'], session: ['Sharing session', 'There is an update about a sharing session.'],
@@ -23,7 +24,8 @@ const TEXT: Record<string, Record<string, [string, string]>> = {
     svc_request: ['New matching request', 'A traveller needs a service you offer. Send a quote now.'], svc_offer: ['New quote', 'A partner sent a quote for your request.'],
     svc_provider: ['Shop application', 'Your shop application has a result.'], svc_settlement: ['Monthly statement ready', 'Open to reconcile and confirm.'],
     svc_feedback: ['Services feedback', 'There is new feedback about Services.'], svc_review: ['How was it?', 'Your review helps other travellers choose.'],
-    svc_booking_message: ['Booking message', 'You have a new message about a booking.'] },
+    svc_booking_message: ['Booking message', 'You have a new message about a booking.'],
+    journey: ['You are at a Hub in your journey today', 'Open to see who wants to exchange at the Hub today.'], hub_arrival: ['Someone just arrived at your Hub', 'A member is at the Hub now. Open to connect.'] },
 };
 const ROUTE: Record<string, (ref: string | null) => string> = {
   message: (ref) => `/messages/${ref}`, intent: () => '/connect', verification: () => '/verification',
@@ -33,6 +35,7 @@ const ROUTE: Record<string, (ref: string | null) => string> = {
   svc_review: (ref) => `/dich-vu/dat-cho/${ref}`, svc_booking_message: (ref) => `/dich-vu/dat-cho/${ref}`,
   svc_request: () => '/dich-vu/doi-tac', svc_offer: () => '/dich-vu/yeu-cau', svc_provider: () => '/dich-vu/doi-tac',
   svc_settlement: () => '/dich-vu/doi-tac/doi-soat', svc_feedback: () => '/dich-vu/toi',
+  journey: (ref) => (ref ? `/h/${ref}` : '/journey'), hub_arrival: (ref) => (ref ? `/h/${ref}` : '/hubs'),
 };
 // Đặt chỗ mới phải đến ngay: kênh Android mức cao (app tạo kênh "bookings"), ưu tiên cao trên cả hai hệ điều hành.
 const URGENT = new Set(['svc_booking', 'svc_rebook']);
