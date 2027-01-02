@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { authenticate, loadLock, lockAvailable, lockSupportedPlatform, onLockChange, setLock } from '../../src/lib/lock';
-import { disableHubAlerts, enableHubAlerts, setDailyAlertLimit } from '../../src/lib/nearby';
+import { disableHubAlerts, enableHubAlerts, hubAlertProblem, onHubAlertsOn, openAppSettings, setDailyAlertLimit } from '../../src/lib/nearby';
 import { st } from '../../src/services/text';
 import { useApp } from '../../src/lib/store';
 import { Banner, Btn, Check, Field, Gap, H2, LinkRow, P, Screen, Small } from '../../src/ui';
@@ -28,6 +28,7 @@ function LockOption() {
 /** Bật/tắt báo khi đến gần Hub. Trước đây nút chỉ tắt được; bật chỉ có ở bước cuối của phần giới thiệu. */
 function HubAlertOption() {
   const { t, s, a, hubs } = useApp(); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+  useEffect(() => onHubAlertsOn(() => { setMsg(''); a.patch({ alertsOn: true }); }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = async () => {
     setMsg('');
     if (s.alertsOn) { await disableHubAlerts(); a.patch({ alertsOn: false }); return; }
@@ -37,9 +38,11 @@ function HubAlertOption() {
       ok = await enableHubAlerts(hubs.filter((x) => x.status !== 'preparing').map((x) => ({ id: x.slug, name: x[s.locale].name, lat: x.lat, lng: x.lng, radius: x.radius })));
     } catch { ok = false; }
     setBusy(false); a.patch({ alertsOn: ok });
-    if (!ok && Platform.OS !== 'web') setMsg(st(s.locale, 'hubAlertNeedAlways'));
+    const pb = hubAlertProblem();
+    if (!ok && Platform.OS !== 'web') setMsg(st(s.locale, pb === 'notify' ? 'hubAlertNotify' : pb === 'foreground' ? 'hubAlertFg' : 'hubAlertNeedAlways'));
   };
-  return <><Check label={busy ? `${t('allowNotify')}…` : t('allowNotify')} on={s.alertsOn} onPress={busy ? () => {} : toggle} />{!!msg && <Small style={{ marginTop: -6, marginBottom: 10 }}>{msg}</Small>}</>;
+  return <><Check label={busy ? `${t('allowNotify')}…` : t('allowNotify')} on={s.alertsOn} onPress={busy ? () => {} : toggle} />
+    {!!msg && <Banner tone="turmeric" title={msg}><Gap h={6} /><Btn kind="secondary" label={st(s.locale, 'openSettings')} onPress={() => { openAppSettings(); }} /></Banner>}</>;
 }
 export default function Privacy() {
   const { t, s, a } = useApp(); const r = useRouter();

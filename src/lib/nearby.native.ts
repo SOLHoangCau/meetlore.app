@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
-import { Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 export type GeoHub = { id: string; name: string; lat: number; lng: number; radius: number };
 const TASK = 'trigiao-hub-geofence';
 const HUBS_KEY = 'trigiao.geo.hubs';
@@ -50,33 +50,48 @@ export async function currentPosition() {
   return { lat: l.coords.latitude, lng: l.coords.longitude };
 }
 export const setDailyAlertLimit = (n: number) => AsyncStorage.setItem(LIMIT_KEY, String(n));
+/** Lý do lần bật gần nhất không thành công, để màn hình hướng dẫn đúng chỗ. */
+export type HubAlertProblem = 'notify' | 'foreground' | 'background' | 'no_hubs' | null;
+let problem: HubAlertProblem = null;
+export const hubAlertProblem = () => problem;
+/** Mở trang quyền của MeetLore trong Cài đặt (Android không tự mở lại khi người dùng đã từ chối "Luôn cho phép"). */
+export const openAppSettings = () => Linking.openSettings();
 export async function enableHubAlerts(hubs: GeoHub[]) {
+  problem = null;
   const notify = await Notifications.requestPermissionsAsync();
-  if (!notify.granted) return false;
+  if (!notify.granted) { problem = 'notify'; return false; }
   const fg = await Location.requestForegroundPermissionsAsync();
-  if (!fg.granted) return false;
+  if (!fg.granted) { problem = 'foreground'; return false; }
   const chosen = hubs.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng)).slice(0, IOS_REGION_LIMIT);
-  if (!chosen.length) return false;
+  if (!chosen.length) { problem = 'no_hubs'; return false; }
   // Lưu danh sách trước khi xin quyền nền: nếu người dùng chưa chọn "Luôn cho phép" ngay
   // mà bật sau trong Cài đặt, lần mở app kế tiếp resumeHubAlerts() sẽ tự đăng ký geofence.
   await AsyncStorage.setItem(HUBS_KEY, JSON.stringify(chosen));
+  // Android 11 trở lên: lệnh này mở trang Cài đặt để chọn "Luôn cho phép". Nhưng nếu người dùng chọn
+  // "Chỉ lần này", hoặc đã từ chối quyền nền trước đó, Android trả về "từ chối" ngay, không mở gì.
+  // Khi đó màn hình hiện nút mở Cài đặt (openAppSettings) thay vì đi tiếp lặng lẽ.
   const bg = await Location.requestBackgroundPermissionsAsync();
-  if (!bg.granted) return false;
+  if (!bg.granted) { problem = 'background'; return false; }
   await startFor(chosen);
   return true;
 }
 // Android xoá geofence khi khởi động lại máy hoặc cập nhật app.
 // Gọi mỗi lần app mở: nếu người dùng đã bật báo gần Hub và có quyền nền thì đăng ký lại.
+const onListeners = new Set<() => void>();
+/** Báo cho màn hình khi thông báo gần Hub vừa tự bật (người dùng quay lại từ Cài đặt sau khi chọn "Luôn cho phép"). */
+export function onHubAlertsOn(cb: () => void) { onListeners.add(cb); return () => { onListeners.delete(cb); }; }
 export async function resumeHubAlerts() {
   try {
     const raw = await AsyncStorage.getItem(HUBS_KEY);
-    if (!raw) return;
+    if (!raw) return false;
     const bg = await Location.getBackgroundPermissionsAsync();
-    if (!bg.granted) return;
+    if (!bg.granted) return false;
     const hubs = JSON.parse(raw) as GeoHub[];
-    if (!hubs.length) return;
+    if (!hubs.length) return false;
     await startFor(hubs);
-  } catch { /* không chặn app nếu đăng ký lại thất bại */ }
+    onListeners.forEach((f) => f());
+    return true;
+  } catch { return false; /* không chặn app nếu đăng ký lại thất bại */ }
 }
 export async function disableHubAlerts() {
   await AsyncStorage.removeItem(HUBS_KEY);
@@ -84,3 +99,5 @@ export async function disableHubAlerts() {
 }
 // Chạy ngay khi module được nạp (app/_layout.tsx import file này lúc khởi động).
 void resumeHubAlerts();
+// Quay lại app (ví dụ từ trang Cài đặt vừa chọn "Luôn cho phép"): đăng ký ngay, không cần tắt mở lại app.
+AppState.addEventListener('change', (st) => { if (st === 'active') void resumeHubAlerts(); });

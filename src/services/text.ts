@@ -56,7 +56,8 @@ const vi = {
   e_missing_documents: 'Còn thiếu giấy tờ: {x}', e_hold_expired: 'Đã quá thời gian giữ chỗ.', e_services_closed: 'Phần Dịch vụ chưa mở.', e_over_capacity: 'Vượt số khách tối đa.',
   e_date_in_past: 'Ngày đã qua.', e_too_many_holds: 'Bạn đang có 3 chỗ chờ xác nhận.', e_location_required: 'Cần vị trí gian hàng trên bản đồ.', e_tax_code_required: 'Cần mã số thuế.',
   adProviders: 'Gian hàng chờ duyệt', adServices: 'Dịch vụ: phản hồi và đối soát', adDecide: 'Quyết định', adNote: 'Ghi chú cho đối tác (bắt buộc với rủi ro cao)', adOpenDoc: 'Mở', adBuild: 'Lập đối soát tháng', adPaid: 'Đã thanh toán', adReply: 'Trả lời', adClose: 'Trả lời và đóng', risk_low: 'Rủi ro thấp', risk_medium: 'Rủi ro trung bình', risk_high: 'Rủi ro cao', adDecisions: 'Duyệt|Cần bổ sung|Từ chối|Tạm ngưng',
-  hubAlertNeedAlways: 'Chưa bật được. Cần cho phép thông báo và vị trí "Luôn cho phép" (Cài đặt → Ứng dụng → MeetLore → Quyền → Vị trí). Sau đó mở lại app, thông báo gần Hub sẽ tự bật.',
+  openSettings: 'Mở Cài đặt', hubAlertNotify: 'Chưa bật được vì MeetLore chưa được phép gửi thông báo. Mở Cài đặt → Thông báo → bật.', hubAlertFg: 'Chưa bật được vì MeetLore chưa được dùng vị trí. Mở Cài đặt → Quyền → Vị trí.',
+  hubAlertNeedAlways: 'Còn một bước: Android cần quyền vị trí "Luôn cho phép" để báo khi app đóng. Bấm Mở Cài đặt → Quyền → Vị trí → chọn "Luôn cho phép" (bật cả "Dùng vị trí chính xác"), rồi quay lại app. Thông báo gần Hub sẽ tự bật.',
   e_verification_required: 'Cần xác minh danh tính trước khi mở gian hàng.', e_note_required: 'Cần ghi lý do.', e_payments_in_app_off: 'Chưa mở thanh toán qua MeetLore.',
 };
 export type SKey = keyof typeof vi;
@@ -115,7 +116,8 @@ const en: Record<SKey, string> = {
   e_missing_documents: 'Missing documents: {x}', e_hold_expired: 'The hold time has passed.', e_services_closed: 'Services are not open yet.', e_over_capacity: 'Too many guests.',
   e_date_in_past: 'That date has passed.', e_too_many_holds: 'You already have 3 bookings waiting.', e_location_required: 'Set the shop location on the map.', e_tax_code_required: 'Tax code required.',
   adProviders: 'Shops awaiting review', adServices: 'Services: feedback and statements', adDecide: 'Decision', adNote: 'Note to the partner (required for high risk)', adOpenDoc: 'Open', adBuild: 'Build monthly statements', adPaid: 'Mark paid', adReply: 'Reply', adClose: 'Reply and close', risk_low: 'Low risk', risk_medium: 'Medium risk', risk_high: 'High risk', adDecisions: 'Approve|Needs info|Reject|Suspend',
-  hubAlertNeedAlways: 'Not enabled yet. Allow notifications and location "Allow all the time" (Settings → Apps → MeetLore → Permissions → Location), then reopen the app.',
+  openSettings: 'Open Settings', hubAlertNotify: 'Not enabled: MeetLore may not send notifications. Open Settings → Notifications → allow.', hubAlertFg: 'Not enabled: MeetLore may not use your location. Open Settings → Permissions → Location.',
+  hubAlertNeedAlways: 'One more step: Android needs location "Allow all the time" to alert you when the app is closed. Tap Open Settings → Permissions → Location → "Allow all the time" (and "Use precise location"), then come back. Hub alerts turn on by themselves.',
   e_verification_required: 'Verify your identity before opening a shop.', e_note_required: 'Please add a reason.', e_payments_in_app_off: 'Paying through MeetLore is not open yet.',
 };
 
