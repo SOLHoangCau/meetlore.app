@@ -10,3 +10,7 @@ export async function currentPosition() {
 export async function enableHubAlerts(_hubs: GeoHub[]) { return false; }
 export async function disableHubAlerts() {}
 export async function setDailyAlertLimit(_n: number) {}
+export type HubAlertProblem = 'notify' | 'foreground' | 'background' | 'no_hubs' | null;
+export const hubAlertProblem = (): HubAlertProblem => null;
+export async function openAppSettings() {}
+export function onHubAlertsOn(_cb: () => void) { return () => {}; }

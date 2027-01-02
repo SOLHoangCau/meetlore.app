@@ -2,11 +2,12 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image, Platform } from 'react-native';
 import { DocMasker } from '../../src/components/DocMasker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { DOMAINS, LANGUAGES, TOPICS } from '../../src/data/catalog';
 import { UI_LOCALES } from '../../src/i18n';
-import { enableHubAlerts, setDailyAlertLimit } from '../../src/lib/nearby';
+import { enableHubAlerts, hubAlertProblem, onHubAlertsOn, openAppSettings, setDailyAlertLimit } from '../../src/lib/nearby';
+import { st } from '../../src/services/text';
 import { orientationScore, useApp, verificationInput, type Helper, type Lang, type Trip } from '../../src/lib/store';
 import { c, space } from '../../src/theme';
 import { Banner, Btn, Card, Check, Chip, Field, Gap, H2, P, Row, Scale, Screen, Small, Tag, Wrap } from '../../src/ui';
@@ -32,7 +33,9 @@ export default function Onboarding() {
   const [v, setV] = useState(() => identityDraft?.uid === s.userId ? identityDraft.v : { legalName: '', nationality: 'VN', phone: '', city: p.homeProvince, docType: 'national_id' as 'national_id' | 'passport', docCountry: 'VN', docLast4: '', hasDoc: false, hasSelfie: false, docUri: undefined as string | undefined, selfieUri: undefined as string | undefined, truthful: false, method: (s.flags.verification_photo ? 'photo' : 'in_person') as 'photo' | 'in_person' });
   useEffect(() => { identityDraft = { uid: s.userId, v }; }, [v, s.userId]);
   const [raw, setRaw] = useState<string | null>(null); const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false); const [alertHint, setAlertHint] = useState('');
+  // Quay lại từ Cài đặt với quyền "Luôn cho phép": thông báo gần Hub tự bật, đi tiếp bước sau.
+  useEffect(() => onHubAlertsOn(() => { if (!alertHint) return; a.patch({ alertsOn: true }); setAlertHint(''); afterAlertsRef.current(); }), [alertHint]); // eslint-disable-line react-hooks/exhaustive-deps
   // Lưu lên máy chủ mỗi lần bấm Tiếp, để thoát giữa chừng hay mở lại app không mất dữ liệu đã khai.
   const go = async (extra?: Partial<typeof p>) => {
     setErr('');
@@ -48,7 +51,7 @@ export default function Onboarding() {
     if (res.canceled) return;
     if (f === 'hasDoc') { setRaw(res.assets[0].uri); setV({ ...v, hasDoc: false, docUri: undefined }); } else setV({ ...v, hasSelfie: true, selfieUri: res.assets[0].uri });
   };
-  const afterAlerts = () => { if (submitted) r.replace('/me'); else go(); };
+  const afterAlerts = () => { if (submitted) r.replace('/me'); else go(); }; const afterAlertsRef = useRef(afterAlerts); afterAlertsRef.current = afterAlerts;
   const fieldNames = (codes: string[]) => t('fixFields', { x: [...new Set(codes.map((c0) => FIELD_OF[c0] ?? c0))].map((k) => (t as any)(k)).join(' · ') });
   const finish = async () => {
     const inPerson = v.method === 'in_person'; const input = verificationInput(p, { ...v, hasDoc: inPerson || v.hasDoc, hasSelfie: inPerson || v.hasSelfie });
@@ -96,7 +99,11 @@ export default function Onboarding() {
           <Btn kind="secondary" label={`${t('selfie')}: ${v.hasSelfie ? t('picked') : t('pick')}`} onPress={() => pick('hasSelfie')} /><Gap h={8} /><Small>{t('idPrivacy')}</Small></>}
       </> : <Banner title={t('vmHubHow')} body={t('vmHubHowB')} />}
       <Check label={t('truthful')} on={v.truthful} onPress={() => setV({ ...v, truthful: !v.truthful })} /></>; }
-  if (key === 'alerts') { title = t('sNotify'); sub = t('sNotifyB'); next = null; content = <>{submitted && <><Banner tone="moss" title={t('profileSaved')} body={t('profileSavedB')} /><Gap h={8} /></>}<Check label={t('allowTranslate')} on={s.allowTranslate} onPress={() => a.patch({ allowTranslate: !s.allowTranslate })} /><Gap /><Btn label={t('allowNotify')} onPress={async () => { setBusy(true); let ok = false; try { await setDailyAlertLimit(s.maxAlerts); ok = await enableHubAlerts(hubs.filter((x) => x.status !== 'preparing').map((x) => ({ id: x.slug, name: x[L].name, lat: x.lat, lng: x.lng, radius: x.radius }))); } catch { ok = false; } setBusy(false); a.patch({ alertsOn: ok }); afterAlerts(); }} /><Gap h={8} /><Btn kind="secondary" label={t('skipNotify')} onPress={afterAlerts} /></>; }
+  if (key === 'alerts') { title = t('sNotify'); sub = t('sNotifyB'); next = null; content = <>{submitted && <><Banner tone="moss" title={t('profileSaved')} body={t('profileSavedB')} /><Gap h={8} /></>}<Check label={t('allowTranslate')} on={s.allowTranslate} onPress={() => a.patch({ allowTranslate: !s.allowTranslate })} /><Gap />{alertHint ? <Banner tone="turmeric" title={alertHint}><Gap h={6} /><Btn label={st(L, 'openSettings')} onPress={() => { openAppSettings(); }} /></Banner>
+      : <Btn label={t('allowNotify')} onPress={async () => { setBusy(true); let ok = false; try { await setDailyAlertLimit(s.maxAlerts); ok = await enableHubAlerts(hubs.filter((x) => x.status !== 'preparing').map((x) => ({ id: x.slug, name: x[L].name, lat: x.lat, lng: x.lng, radius: x.radius }))); } catch { ok = false; } setBusy(false); a.patch({ alertsOn: ok });
+        // Thiếu quyền (thường là "Luôn cho phép"): ở lại bước này, hướng dẫn mở Cài đặt, không đi tiếp lặng lẽ như trước.
+        if (ok || Platform.OS === 'web') return afterAlerts(); const pb = hubAlertProblem(); setAlertHint(st(L, pb === 'notify' ? 'hubAlertNotify' : pb === 'foreground' ? 'hubAlertFg' : 'hubAlertNeedAlways')); }} />}
+      <Gap h={8} /><Btn kind="secondary" label={t('skipNotify')} onPress={afterAlerts} /></>; }
   const later = i >= 2 && !!p.displayName ? <View>{(key === 'helper' || key === 'identity') && <Small style={{ textAlign: 'center', marginTop: 8 }}>{t('laterNote')}</Small>}<Btn kind="ghost" label={t('browseFirst')} onPress={() => { a.saveProfile(); r.replace('/hubs'); }} /></View> : null;
   return <Screen back={i > 0} footer={next ? <View><Btn disabled={busy} label={busy ? t('saving') : key === 'identity' ? t('submitReview') : t('next')} onPress={next} />{later}</View> : later ?? undefined}><Small style={{ color: c.son, marginBottom: 6 }}>{t('stepOf', { a: i + 1, b: STEPS.length })}</Small><H2 style={{ fontSize: 25, lineHeight: 33 }}>{title}</H2><P muted style={{ marginTop: 6, marginBottom: space.l }}>{sub}</P>{content}{!!err && <><Gap h={8} /><Banner tone="son" title={err} /></>}</Screen>;
 }
